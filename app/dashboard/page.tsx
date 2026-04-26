@@ -2,22 +2,40 @@
 
 import { useState } from 'react';
 import { Entity, Block } from '@/types';
-import { categories, mockEntities, mockHistory } from '@/data/mock-data';
+import { categories as allCategories, mockEntities, mockHistory } from '@/data/mock-data';
 import Sidebar from '@/components/sidebar/Sidebar';
 import EntitySelector from '@/components/entities/EntitySelector';
 import EntityHeader from '@/components/entities/EntityHeader';
-import BlockListSection from '@/components/blocks/BlockListSection';
 import BlockDetailPanel from '@/components/blocks/BlockDetailPanel';
+import CRUDPanel from '@/components/crud/CRUDPanel';
+
+const typeColors: Record<string, string> = {
+  task: 'bg-blue-100 text-blue-800',
+  reminder: 'bg-orange-100 text-orange-800',
+  payment: 'bg-green-100 text-green-800',
+  workflow: 'bg-purple-100 text-purple-800',
+};
 
 export default function Dashboard() {
-  const [entities] = useState<Entity[]>(mockEntities);
-  const [selectedEntity, setSelectedEntity] = useState<Entity | null>(mockEntities[0]);
+  const [categories] = useState(allCategories);
+  const [entities, setEntities] = useState<Entity[]>(mockEntities);
+  const [selectedEntity, setSelectedEntity] = useState<Entity | null>(mockEntities[0] || null);
   const [selectedBlock, setSelectedBlock] = useState<Block | null>(null);
   const [history] = useState(mockHistory);
 
-  const getBlocksByType = (type: string) => {
-    if (!selectedEntity) return [];
-    return selectedEntity.blocks.filter((b) => b.type === type);
+  const handleEntityCreated = (entity: Entity) => {
+    setEntities([...mockEntities]);
+    setSelectedEntity(entity);
+    setSelectedBlock(null);
+  };
+
+  const handleBlockCreated = (block: Block) => {
+    if (selectedEntity) {
+      const updatedEntity = mockEntities.find(e => e.id === selectedEntity.id);
+      if (updatedEntity) {
+        setSelectedEntity({ ...updatedEntity });
+      }
+    }
   };
 
   const handleBlockSelect = (block: Block) => {
@@ -25,11 +43,11 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-gray-100">
       <Sidebar />
 
-      <div className="flex-1 flex overflow-hidden">
-        <div className="w-80 border-r border-gray-200 bg-white flex flex-col">
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="bg-white border-b border-gray-300 px-6 py-4">
           <EntitySelector
             categories={categories}
             entities={entities}
@@ -39,88 +57,73 @@ export default function Dashboard() {
               setSelectedBlock(null);
             }}
           />
-          <div className="flex-1 overflow-y-auto p-4 space-y-6">
+        </div>
+
+        <div className="bg-yellow-50 border-b-4 border-yellow-500 px-6 py-3">
+          <CRUDPanel
+            categories={categories}
+            entities={entities}
+            selectedEntity={selectedEntity}
+            onEntityCreated={handleEntityCreated}
+            onBlockCreated={handleBlockCreated}
+          />
+        </div>
+
+        <div className="flex-1 flex overflow-hidden">
+          <div className="flex-1 overflow-y-auto p-6">
             {selectedEntity ? (
               <>
-                <BlockListSection
-                  title="Active Reminders"
-                  blocks={getBlocksByType('reminder')}
-                  icon="🔔"
-                  selectedBlockId={selectedBlock?.id}
-                  onBlockSelect={handleBlockSelect}
-                />
-                <BlockListSection
-                  title="Tasks"
-                  blocks={getBlocksByType('task')}
-                  icon="✅"
-                  selectedBlockId={selectedBlock?.id}
-                  onBlockSelect={handleBlockSelect}
-                />
-                <BlockListSection
-                  title="Workflow Steps"
-                  blocks={getBlocksByType('workflow')}
-                  icon="🔗"
-                  selectedBlockId={selectedBlock?.id}
-                  onBlockSelect={handleBlockSelect}
-                />
-                <BlockListSection
-                  title="Payments"
-                  blocks={getBlocksByType('payment')}
-                  icon="💳"
-                  selectedBlockId={selectedBlock?.id}
-                  onBlockSelect={handleBlockSelect}
-                />
+                <EntityHeader entity={selectedEntity} />
+
+                <div className="bg-white rounded-xl border-2 border-gray-300 p-4 mt-4">
+                  <h2 className="text-lg font-bold text-gray-800 mb-4">Todos los Bloques</h2>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {selectedEntity?.blocks.map((block) => (
+                      <div
+                        key={block.id}
+                        className={`p-4 rounded-xl border-2 transition-all cursor-pointer ${
+                          selectedBlock?.id === block.id
+                            ? 'border-indigo-500 bg-indigo-50 shadow'
+                            : 'border-gray-300 bg-white hover:border-indigo-300 hover:shadow'
+                        }`}
+                        onClick={() => handleBlockSelect(block)}
+                      >
+                        <div className="flex items-start justify-between">
+                          <h4 className="font-bold text-gray-900">{(block.data.title as string) || 'Sin título'}</h4>
+                          <span className={`px-2 py-0.5 text-xs font-bold rounded ${typeColors[block.type] || 'bg-gray-200 text-gray-800'}`}>
+                            {block.type.toUpperCase()}
+                          </span>
+                        </div>
+                        {block.data.description !== undefined ? (
+                          <p className="text-sm text-gray-600 mt-2">
+                            {(block.data.description as string) || ''}
+                          </p>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </>
             ) : (
-              <div className="text-center text-gray-400 py-8">
-                <span className="text-4xl">📁</span>
-                <p className="mt-2">Select an entity to view blocks</p>
+              <div className="flex items-center justify-center h-full text-gray-500">
+                <div className="text-center">
+                  <span className="text-6xl">📁</span>
+                  <p className="mt-4 text-lg font-bold">Selecciona una entidad</p>
+                </div>
               </div>
             )}
           </div>
-        </div>
 
-        <div className="flex-1 flex flex-col">
-          {selectedEntity && <EntityHeader entity={selectedEntity} />}
-          <div className="flex-1 overflow-y-auto">
-            <div className="p-6">
-              <h2 className="text-lg font-semibold text-gray-800 mb-4">All Blocks</h2>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {selectedEntity?.blocks.map((block) => (
-                  <div
-                    key={block.id}
-                    className={`p-4 rounded-xl border transition-all cursor-pointer ${
-                      selectedBlock?.id === block.id
-                        ? 'border-indigo-300 bg-indigo-50'
-                        : 'border-gray-200 bg-white hover:border-gray-300'
-                    }`}
-                    onClick={() => handleBlockSelect(block)}
-                  >
-                    <div className="flex items-start justify-between">
-                      <h4 className="font-medium text-gray-900">{block.data.title}</h4>
-                      <span className="px-2 py-0.5 text-xs bg-gray-100 rounded">
-                        {block.type}
-                      </span>
-                    </div>
-                    {block.data.description && (
-                      <p className="text-sm text-gray-500 mt-1">
-                        {block.data.description}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
+          {selectedBlock && (
+            <div className="w-96 border-l-4 border-gray-300 bg-white">
+              <BlockDetailPanel
+                block={selectedBlock}
+                history={history}
+                onMarkDone={(block) => console.log('Mark done:', block.id)}
+                onClose={() => setSelectedBlock(null)}
+              />
             </div>
-          </div>
-        </div>
-
-        <div className="w-96 border-l border-gray-200">
-          <BlockDetailPanel
-            block={selectedBlock}
-            history={history}
-            onMarkDone={(block) => console.log('Mark done:', block.id)}
-            onClose={() => setSelectedBlock(null)}
-          />
+          )}
         </div>
       </div>
     </div>

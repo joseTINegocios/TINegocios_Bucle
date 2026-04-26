@@ -8,29 +8,26 @@ export interface Schedule {
   intervalHours?: number;
   daysOfWeek?: string[];
   date?: Date;
+  startDate?: Date;
 }
 
 export interface Block {
   id: string;
   entityId: string;
-  type: BlockType;
-  data: {
-    title: string;
-    description?: string;
-    status: BlockStatus;
-    nextBlockId?: string | null;
-    [key: string]: any;
-  };
+  type: string;
+  data: Record<string, unknown>;
   schedule?: Schedule | null;
 }
+
+export type EntityType = string;
 
 export interface Entity {
   id: string;
   categoryId: string;
   name: string;
   description: string;
-  type: 'trip' | 'medication' | 'finance' | 'home' | 'restaurant';
-  meta: Record<string, any>;
+  type: string;
+  meta: Record<string, unknown>;
   blocks: Block[];
 }
 

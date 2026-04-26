@@ -45,7 +45,7 @@ export default function BlockDetailPanel({
   };
 
   const workflowChain = getWorkflowChain();
-  const workflowDoneCount = workflowChain.filter((b) => b.data.status === 'done').length;
+  const workflowDoneCount = workflowChain.filter((b) => (b.data.status as string) === 'done').length;
   const workflowProgress = workflowChain.length > 0 
     ? Math.round((workflowDoneCount / workflowChain.length) * 100) 
     : 0;
@@ -59,14 +59,26 @@ export default function BlockDetailPanel({
           : schedule.time
           ? `A las ${schedule.time}`
           : 'Fecha fija';
-      case 'interval':
-        return schedule.intervalHours
-          ? `Cada ${schedule.intervalHours} horas`
-          : 'Basado en intervalo';
-      case 'weekly':
-        return schedule.daysOfWeek?.length
-          ? `Semanalmente los ${schedule.daysOfWeek.join(', ')} a las ${schedule.time || 'por definir'}`
-          : 'Semanal';
+      case 'interval': {
+        const hours = schedule.intervalHours || 0;
+        if (schedule.startDate) {
+          const startStr = new Date(schedule.startDate).toLocaleString('es-ES', { 
+            day: 'numeric', month: 'short',
+            hour: '2-digit', minute: '2-digit'
+          });
+          return `Cada ${hours}h desde ${startStr}`;
+        }
+        return `Cada ${hours} horas`;
+      }
+      case 'weekly': {
+        if (!schedule.daysOfWeek?.length) return 'Semanal';
+        const dayMap: Record<string, string> = {
+          monday: 'Lun', tuesday: 'Mar', wednesday: 'Mié', thursday: 'Jue',
+          friday: 'Vie', saturday: 'Sáb', sunday: 'Dom',
+        };
+        const days = schedule.daysOfWeek.map(d => dayMap[d] || d).join(', ');
+        return schedule.time ? `Semanal: ${days} a las ${schedule.time}` : `Semanal: ${days}`;
+      }
       default:
         return schedule.type;
     }
@@ -95,40 +107,48 @@ export default function BlockDetailPanel({
 
       <div className="flex-1 overflow-y-auto p-4 space-y-6">
         <div>
-          <h3 className="text-lg font-semibold text-gray-900">{data.title}</h3>
-          {data.description && (
-            <p className="text-sm text-gray-500 mt-1">{data.description}</p>
+          <h3 className="text-lg font-semibold text-gray-900">{(data.title as string) || ''}</h3>
+          {data.description !== undefined && (
+<p className="text-sm text-gray-500 mt-1">{(data.description as string) || ''}</p>
           )}
         </div>
 
         <div className="flex items-center gap-3">
-          <StatusBadge status={data.status} size="md" />
+          <StatusBadge status={(data.status as 'pending' | 'done' | 'missed' | 'active')} size="md" />
           <span className="px-2 py-1 text-xs bg-gray-100 text-gray-600 rounded">
             {typeLabels[block.type] || block.type}
           </span>
         </div>
 
-        {schedule && (
-          <div className="p-3 bg-gray-50 rounded-lg">
-            <p className="text-sm text-gray-600">
-              <span className="font-medium">Horario:</span> {getScheduleInfo()}
+        {block.schedule && (
+          <div className="p-3 bg-blue-50 rounded-lg">
+            <p className="text-sm text-blue-700">{getScheduleInfo()}</p>
+          </div>
+        )}
+
+        {data.amount !== undefined && (
+          <div className="p-3 bg-indigo-50 rounded-lg">
+            <p className="text-sm text-indigo-700">
+              <span className="font-medium">Monto:</span> {data.amount as number}
+              {(data.currency as string) && ` ${data.currency}`}
             </p>
           </div>
         )}
 
-        {data.amount && (
-          <div className="p-3 bg-indigo-50 rounded-lg">
-            <p className="text-sm text-indigo-700">
-              <span className="font-medium">Monto:</span> {data.amount}
-              {data.currency && ` ${data.currency}`}
-            </p>
-          </div>
-        )}
+        {Object.entries(data)
+          .filter(([key]) => !['title', 'description', 'status', 'amount', 'currency'].includes(key))
+          .map(([key, value]) => (
+            <div key={key} className="p-3 bg-gray-50 rounded-lg">
+              <p className="text-sm text-gray-700">
+                <span className="font-medium capitalize">{key}:</span> {String(value)}
+              </p>
+            </div>
+          ))}
 
         <div>
           <h4 className="text-sm font-medium text-gray-700 mb-2">Progreso</h4>
           <ProgressIndicator
-            value={isWorkflow ? workflowProgress : (data.status === 'done' ? 100 : 0)}
+            value={isWorkflow ? workflowProgress : ((data.status as string) === 'done' ? 100 : 0)}
             size="md"
             showLabel
           />
@@ -151,24 +171,24 @@ export default function BlockDetailPanel({
                 >
                   <div
                     className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium ${
-                      step.data.status === 'done'
+                      (step.data.status as string) === 'done'
                         ? 'bg-green-500 text-white'
                         : 'bg-gray-300 text-gray-600'
                     }`}
                   >
-                    {step.data.status === 'done' ? '✓' : index + 1}
+                    {(step.data.status as string) === 'done' ? '✓' : index + 1}
                   </div>
                   <div className="flex-1">
                     <p className={`text-sm font-medium ${
-                      step.data.status === 'done' ? 'text-green-800' : 'text-gray-700'
+                      (step.data.status as string) === 'done' ? 'text-green-800' : 'text-gray-700'
                     }`}>
-                      {step.data.title}
+                      {(step.data.title as string) || ''}
                     </p>
-                    {step.data.description && (
-                      <p className="text-xs text-gray-500">{step.data.description}</p>
-                    )}
+                    {step.data.description !== undefined ? (
+                      <p className="text-xs text-gray-500">{(step.data.description as string) || ''}</p>
+                    ) : null}
                   </div>
-                  <StatusBadge status={step.data.status} size="sm" />
+                  <StatusBadge status={(step.data.status as 'pending' | 'done' | 'missed' | 'active')} size="sm" />
                 </div>
               ))}
             </div>

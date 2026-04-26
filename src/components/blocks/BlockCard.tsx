@@ -53,12 +53,12 @@ export default function BlockCard({ block, isSelected = false, onClick }: BlockC
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <h4 className="font-medium text-gray-900 truncate">{data.title}</h4>
-          {data.description && (
-            <p className="text-sm text-gray-500 mt-1 line-clamp-2">{data.description}</p>
+          <h4 className="font-medium text-gray-900 truncate">{(data.title as string) || ''}</h4>
+          {data.description !== undefined && (
+            <p className="text-sm text-gray-500 mt-1 line-clamp-2">{(data.description as string) || ''}</p>
           )}
         </div>
-        <StatusBadge status={data.status} />
+        <StatusBadge status={(data.status as 'pending' | 'done' | 'missed' | 'active')} />
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-4">
@@ -72,7 +72,7 @@ export default function BlockCard({ block, isSelected = false, onClick }: BlockC
         </div>
       </div>
 
-      {data.status === 'pending' && (
+      {(data.status as string) === 'pending' && (
         <div className="mt-3">
           <ProgressIndicator value={0} size="sm" />
         </div>
