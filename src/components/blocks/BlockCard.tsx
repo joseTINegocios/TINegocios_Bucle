@@ -35,6 +35,13 @@ export default function BlockCard({ block, isSelected = false, onClick }: BlockC
     }
   };
 
+  const typeLabels: Record<string, string> = {
+    task: 'Tarea',
+    reminder: 'Recordatorio',
+    payment: 'Pago',
+    workflow: 'Flujo',
+  };
+
   return (
     <button
       onClick={onClick}
@@ -56,7 +63,7 @@ export default function BlockCard({ block, isSelected = false, onClick }: BlockC
 
       <div className="mt-3 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2 text-xs text-gray-500">
-          <span className="px-2 py-1 bg-gray-100 rounded">{block.type}</span>
+          <span className="px-2 py-1 bg-gray-100 rounded">{typeLabels[block.type] || block.type}</span>
           {schedule && (
             <span className="text-indigo-600 font-medium">
               {getScheduleLabel()}

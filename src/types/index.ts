@@ -29,7 +29,7 @@ export interface Entity {
   categoryId: string;
   name: string;
   description: string;
-  type: string;
+  type: 'trip' | 'medication' | 'finance' | 'home' | 'restaurant';
   meta: Record<string, any>;
   blocks: Block[];
 }

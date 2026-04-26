@@ -12,6 +12,7 @@ export default function EntityHeader({ entity }: EntityHeaderProps) {
     medication: '💊',
     finance: '💰',
     home: '🏠',
+    restaurant: '🍽️',
   };
 
   return (

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Entity, Block } from '@/types';
-import { mockEntities, mockHistory } from '@/data/mock-data';
+import { categories, mockEntities, mockHistory } from '@/data/mock-data';
 import Sidebar from '@/components/sidebar/Sidebar';
 import EntitySelector from '@/components/entities/EntitySelector';
 import EntityHeader from '@/components/entities/EntityHeader';
@@ -31,8 +31,9 @@ export default function Dashboard() {
       <div className="flex-1 flex overflow-hidden">
         <div className="w-80 border-r border-gray-200 bg-white flex flex-col">
           <EntitySelector
+            categories={categories}
             entities={entities}
-            selectedId={selectedEntity?.id}
+            selectedEntityId={selectedEntity?.id}
             onSelect={(entity) => {
               setSelectedEntity(entity);
               setSelectedBlock(null);

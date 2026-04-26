@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Entity, Block } from '@/types';
-import { mockEntities, mockHistory } from '@/data/mock-data';
+import { categories, mockEntities, mockHistory } from '@/data/mock-data';
 import Sidebar from '@/components/sidebar/Sidebar';
 import EntitySelector from '@/components/entities/EntitySelector';
 import EntityHeader from '@/components/entities/EntityHeader';
@@ -19,7 +19,34 @@ export default function Dashboard() {
 
   const pendingBlocks = selectedEntity?.blocks.filter(b => b.data.status === 'pending') || [];
   const doneBlocks = selectedEntity?.blocks.filter(b => b.data.status === 'done') || [];
-  const progress = selectedEntity ? Math.round((doneBlocks.length / selectedEntity.blocks.length) * 100) : 0;
+  
+  const { progress, visiblePendingBlocks, visibleDoneBlocks } = useMemo(() => {
+    const blocks = selectedEntity?.blocks || [];
+    const referencedIds = new Set<string>();
+    
+    blocks.forEach(b => {
+      if (b.data.nextBlockId) {
+        referencedIds.add(b.data.nextBlockId);
+      }
+    });
+    
+    const allPending = blocks.filter(b => b.data.status === 'pending');
+    const allDone = blocks.filter(b => b.data.status === 'done');
+    
+    const visPending = allPending.filter(b => 
+      b.type !== 'workflow' || !referencedIds.has(b.id)
+    );
+    const visDone = allDone.filter(b => 
+      b.type !== 'workflow' || !referencedIds.has(b.id)
+    );
+    const prog = Math.round((allDone.length / blocks.length) * 100);
+    
+    return { 
+      progress: isNaN(prog) ? 0 : prog,
+      visiblePendingBlocks: visPending,
+      visibleDoneBlocks: visDone
+    };
+  }, [selectedEntity]);
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -28,8 +55,9 @@ export default function Dashboard() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="bg-white border-b border-gray-200 px-6 py-4">
           <EntitySelector
+            categories={categories}
             entities={entities}
-            selectedId={selectedEntity?.id}
+            selectedEntityId={selectedEntity?.id}
             onSelect={(entity) => {
               setSelectedEntity(entity);
               setSelectedBlock(null);
@@ -55,7 +83,7 @@ export default function Dashboard() {
                   <div className="space-y-3">
                     <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Tareas Activas ({pendingBlocks.length})</h3>
                     <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
-                      {pendingBlocks.map((block) => (
+                      {visiblePendingBlocks.map((block) => (
                         <BlockCard
                           key={block.id}
                           block={block}
@@ -71,7 +99,7 @@ export default function Dashboard() {
                   <div className="space-y-3">
                     <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Completados ({doneBlocks.length})</h3>
                     <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
-                      {doneBlocks.map((block) => (
+                      {visibleDoneBlocks.map((block) => (
                         <BlockCard
                           key={block.id}
                           block={block}
@@ -130,6 +158,7 @@ export default function Dashboard() {
             <div className="w-96 border-l border-gray-200 fixed right-0 top-0 bottom-0">
               <BlockDetailPanel
                 block={selectedBlock}
+                allBlocks={selectedEntity?.blocks || []}
                 history={history}
                 onMarkDone={(block) => console.log('Mark done:', block.id)}
                 onClose={() => setSelectedBlock(null)}
