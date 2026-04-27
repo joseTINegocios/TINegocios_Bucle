@@ -3,6 +3,7 @@
 import { Block, History } from '@/types';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
+import { X, Calendar, Clock, Repeat, Check, History as HistoryIcon, DollarSign, Tag, ChevronRight } from 'lucide-react';
 
 interface BlockDetailPanelProps {
   block: Block | null;
@@ -27,50 +28,52 @@ export default function BlockDetailPanel({
   const blockHistory = history.filter((h) => h.blockId === block.id);
 
   const isWorkflow = block.type === 'workflow';
-  
+
   const getWorkflowDescendants = (): Block[] => {
     if (!isWorkflow || allBlocks.length === 0) return [];
-    const children = allBlocks.filter((b) => b.parentBlockId === block.id);
-    return children;
+    return allBlocks.filter((b) => b.parentBlockId === block.id);
   };
 
   const workflowChain = getWorkflowDescendants();
   const workflowDoneCount = workflowChain.filter((b) => (b.data.status as string) === 'done').length;
-  const workflowProgress = workflowChain.length > 0 
-    ? Math.round((workflowDoneCount / workflowChain.length) * 100) 
+  const workflowProgress = workflowChain.length > 0
+    ? Math.round((workflowDoneCount / workflowChain.length) * 100)
     : 0;
 
   const getScheduleInfo = () => {
     if (!schedule) return null;
     switch (schedule.type) {
       case 'fixed':
-        return schedule.date
-          ? `Vence: ${new Date(schedule.date).toLocaleDateString('es-ES')}`
-          : schedule.time
-          ? `A las ${schedule.time}`
-          : 'Fecha fija';
+        return {
+          icon: Calendar,
+          text: schedule.date
+            ? `Vence: ${new Date(schedule.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}`
+            : schedule.time
+            ? `A las ${schedule.time}`
+            : 'Fecha fija',
+        };
       case 'interval': {
         const hours = schedule.intervalHours || 0;
-        if (schedule.startDate) {
-          const startStr = new Date(schedule.startDate).toLocaleString('es-ES', { 
-            day: 'numeric', month: 'short',
-            hour: '2-digit', minute: '2-digit'
-          });
-          return `Cada ${hours}h desde ${startStr}`;
-        }
-        return `Cada ${hours} horas`;
+        const icon = Repeat;
+        const text = schedule.startDate
+          ? `Cada ${hours}h desde ${new Date(schedule.startDate).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+          : `Cada ${hours} horas`;
+        return { icon, text };
       }
       case 'weekly': {
-        if (!schedule.daysOfWeek?.length) return 'Semanal';
+        if (!schedule.daysOfWeek?.length) return { icon: Repeat, text: 'Semanal' };
         const dayMap: Record<string, string> = {
-          monday: 'Lun', tuesday: 'Mar', wednesday: 'Mié', thursday: 'Jue',
-          friday: 'Vie', saturday: 'Sáb', sunday: 'Dom',
+          monday: 'Lun', tuesday: 'Mar', wednesday: 'Mié',
+          thursday: 'Jue', friday: 'Vie', saturday: 'Sáb', sunday: 'Dom',
         };
         const days = schedule.daysOfWeek.map(d => dayMap[d] || d).join(', ');
-        return schedule.time ? `Semanal: ${days} a las ${schedule.time}` : `Semanal: ${days}`;
+        return {
+          icon: Repeat,
+          text: schedule.time ? `Semanal: ${days} a las ${schedule.time}` : `Semanal: ${days}`,
+        };
       }
       default:
-        return schedule.type;
+        return { icon: Clock, text: schedule.type };
     }
   };
 
@@ -83,67 +86,86 @@ export default function BlockDetailPanel({
     note: 'Nota',
   };
 
+  const typeColors: Record<string, string> = {
+    task: 'bg-blue-50 text-blue-700 border-blue-200',
+    reminder: 'bg-amber-50 text-amber-700 border-amber-200',
+    payment: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    workflow: 'bg-purple-50 text-purple-700 border-purple-200',
+  };
+
+  const scheduleInfo = getScheduleInfo();
+
   return (
-    <div className="h-full flex flex-col bg-white">
-      <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-        <h2 className="font-semibold text-gray-800">Detalles del Bloque</h2>
+    <div className="h-full flex flex-col bg-white shadow-xl">
+      <div className="p-5 border-b border-slate-100 flex items-center justify-between">
+        <h2 className="font-bold text-lg text-slate-800">Detalles</h2>
         <button
           onClick={onClose}
-          className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
+          className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
         >
-          ✕
+          <X className="w-5 h-5" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-6">
+      <div className="flex-1 overflow-y-auto p-5 space-y-5">
         <div>
-          <h3 className="text-lg font-semibold text-gray-900">{(data.title as string) || ''}</h3>
+          <h3 className="text-xl font-bold text-slate-900">{(data.title as string) || ''}</h3>
           {data.description !== undefined && (
-            <p className="text-sm text-gray-500 mt-1">{(data.description as string) || ''}</p>
+            <p className="text-sm text-slate-500 mt-2 leading-relaxed">{(data.description as string) || ''}</p>
           )}
         </div>
 
         {isWorkflow && workflowChain.length > 0 && (
-          <div>
-            <h4 className="text-sm font-medium text-gray-700 mb-2">Pasos</h4>
-            <div className="space-y-1">
-              {workflowChain.map((step, index) => (
-                <div key={step.id} className="flex items-center gap-2 text-xs">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-medium ${
-                    (step.data.status as string) === 'done' ? 'bg-green-500 text-white' : 'bg-gray-200 text-gray-500'
-                  }`}>
-                    {(step.data.status as string) === 'done' ? '✓' : index + 1}
-                  </span>
-                  <span className={(step.data.status as string) === 'done' ? 'text-green-600 line-through' : 'text-gray-700'}>
-                    {(step.data.title as string) || ''}
-                  </span>
-                </div>
-              ))}
+          <div className="p-4 bg-gradient-to-br from-purple-50 to-indigo-50 rounded-2xl border border-purple-100">
+            <h4 className="text-sm font-semibold text-purple-800 mb-3">Pasos del Flujo</h4>
+            <div className="space-y-2">
+              {workflowChain.map((step, index) => {
+                const isDone = (step.data.status as string) === 'done';
+                const isLast = index === workflowChain.length - 1;
+                return (
+                  <div key={step.id} className="flex items-center gap-3">
+                    <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                      isDone ? 'bg-emerald-500 text-white' : 'bg-white border-2 border-slate-300 text-slate-500'
+                    }`}>
+                      {isDone ? <Check className="w-3.5 h-3.5" /> : index + 1}
+                    </div>
+                    <span className={`flex-1 text-sm ${isDone ? 'text-emerald-600 line-through' : 'text-slate-700'}`}>
+                      {(step.data.title as string) || ''}
+                    </span>
+                    {!isLast && (
+                      <ChevronRight className="w-4 h-4 text-slate-300" />
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            <div className="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden">
-              <div className="h-full bg-green-500 transition-all" style={{ width: `${workflowProgress}%` }} />
+            <div className="mt-4">
+              <ProgressIndicator value={workflowProgress} size="sm" color="emerald" showLabel />
             </div>
-            <p className="text-xs text-gray-500 mt-1">{workflowProgress}% completado</p>
           </div>
         )}
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <StatusBadge status={(data.status as 'pending' | 'done' | 'missed' | 'active')} size="md" />
-          <span className="px-2 py-1 text-xs bg-gray-100 text-gray-600 rounded">
+          <span className={`px-3 py-1.5 text-xs font-semibold rounded-full border ${typeColors[block.type] || typeColors.task}`}>
             {typeLabels[block.type] || block.type}
           </span>
         </div>
 
-        {block.schedule && (
-          <div className="p-3 bg-blue-50 rounded-lg">
-            <p className="text-sm text-blue-700">{getScheduleInfo()}</p>
+        {block.schedule && scheduleInfo && (
+          <div className="p-4 bg-indigo-50/50 rounded-2xl border border-indigo-100">
+            <p className="text-sm text-indigo-700 flex items-center gap-2 font-medium">
+              <scheduleInfo.icon className="w-4 h-4" />
+              {scheduleInfo.text}
+            </p>
           </div>
         )}
 
         {data.amount !== undefined && (
-          <div className="p-3 bg-indigo-50 rounded-lg">
-            <p className="text-sm text-indigo-700">
-              <span className="font-medium">Monto:</span> {data.amount as number}
+          <div className="p-4 bg-gradient-to-br from-emerald-50 to-green-50 rounded-2xl border border-emerald-100">
+            <p className="text-sm text-emerald-700 flex items-center gap-2 font-medium">
+              <DollarSign className="w-4 h-4" />
+              <span className="font-bold text-base">{(data.amount as number).toLocaleString('es-ES')}</span>
               {(data.currency as string) && ` ${data.currency}`}
             </p>
           </div>
@@ -152,35 +174,48 @@ export default function BlockDetailPanel({
         {Object.entries(data)
           .filter(([key]) => !['title', 'description', 'status', 'amount', 'currency'].includes(key))
           .map(([key, value]) => (
-            <div key={key} className="p-3 bg-gray-50 rounded-lg">
-              <p className="text-sm text-gray-700">
+            <div key={key} className="p-3 bg-slate-50 rounded-xl border border-slate-100">
+              <p className="text-sm text-slate-700 flex items-center gap-2">
+                <Tag className="w-3.5 h-3.5 text-slate-400" />
                 <span className="font-medium capitalize">{key}:</span> {String(value)}
               </p>
             </div>
           ))}
 
         <div>
-          <h4 className="text-sm font-medium text-gray-700 mb-2">Progreso</h4>
+          <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+            <Clock className="w-4 h-4 text-slate-400" />
+            Progreso
+          </h4>
           <ProgressIndicator
             value={isWorkflow ? workflowProgress : ((data.status as string) === 'done' ? 100 : 0)}
             size="md"
             showLabel
+            color={isWorkflow ? 'emerald' : 'indigo'}
           />
         </div>
 
         {blockHistory.length > 0 && (
           <div>
-            <h4 className="text-sm font-medium text-gray-700 mb-3">Historial</h4>
+            <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+              <HistoryIcon className="w-4 h-4 text-slate-400" />
+              Historial
+            </h4>
             <div className="space-y-2">
               {blockHistory.slice(0, 5).map((h) => (
                 <div
                   key={h.id}
-                  className="flex items-center justify-between p-2 bg-gray-50 rounded-lg"
+                  className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100"
                 >
-                  <span className="text-sm text-gray-600">
-                    {new Date(h.date).toLocaleString()}
+                  <span className="text-sm text-slate-600">
+                    {new Date(h.date).toLocaleString('es-ES', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
                   </span>
-                  <StatusBadge status={h.status} />
+                  <StatusBadge status={h.status} size="sm" />
                 </div>
               ))}
             </div>
@@ -188,17 +223,24 @@ export default function BlockDetailPanel({
         )}
       </div>
 
-      <div className="p-4 border-t border-gray-200">
+      <div className="p-5 border-t border-slate-100 bg-slate-50/50">
         <button
           onClick={() => onMarkDone?.(block)}
           disabled={data.status === 'done'}
-          className={`w-full py-2.5 rounded-lg font-medium transition-colors ${
+          className={`w-full py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 ${
             data.status === 'done'
-              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-              : 'bg-indigo-600 text-white hover:bg-indigo-700'
+              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+              : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-200 hover:shadow-xl hover:shadow-indigo-300'
           }`}
         >
-          {data.status === 'done' ? 'Completado ✓' : 'Marcar como Completado'}
+          {data.status === 'done' ? (
+            <>
+              <Check className="w-5 h-5" />
+              Completado
+            </>
+          ) : (
+            'Marcar como Completado'
+          )}
         </button>
       </div>
     </div>

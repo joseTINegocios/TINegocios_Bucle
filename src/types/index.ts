@@ -48,7 +48,7 @@ export interface History {
   blockId: string;
   date: Date;
   status: 'done' | 'missed';
-  note?: Record<string, any>;
+  note?: Record<string, unknown>;
 }
 
 export interface Document {

@@ -3,29 +3,59 @@
 import { useState, useEffect } from 'react';
 import { Category, Entity, Block } from '@/types';
 import { api, transformBlock } from '@/lib/api';
+import {
+  Plus, X, FolderPlus, Layers, Calendar,
+  ChevronDown, ChevronRight, Check, Trash2, Save
+} from 'lucide-react';
+
+const categoryIconOptions = ['✈️', '💊', '💰', '🏠', '🏪', '🚗', '🎓', '🏥', '📱', '💼', '🎮', '📦'];
 
 interface CRUDPanelProps {
   categories: Category[];
-  entities: Entity[];
   selectedEntity?: Entity | null;
+  selectedBlock?: Block | null;
   onEntityCreated?: (entity: Entity) => void;
-  onBlockCreated?: (block: Block) => void;
+  onEntityUpdated?: (entity: Entity) => void;
+  onEntityDeleted?: (entityId: string) => void;
+  onBlockCreated?: () => void;
+  onBlockUpdated?: (block: Block) => void;
+  onBlockDeleted?: (blockId: string) => void;
+  onCategoryCreated?: (category: Category) => void;
+  onCategoryUpdated?: (category: Category) => void;
+  onCategoryDeleted?: (categoryId: string) => void;
 }
 
 export default function CRUDPanel({
   categories,
-  entities,
   selectedEntity,
+  selectedBlock,
   onEntityCreated,
+  onEntityUpdated,
+  onEntityDeleted,
   onBlockCreated,
+  onBlockUpdated,
+  onBlockDeleted,
+  onCategoryCreated,
+  onCategoryUpdated,
+  onCategoryDeleted,
 }: CRUDPanelProps) {
   const [activeTab, setActiveTab] = useState<'category' | 'entity' | 'block' | null>(null);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
+  const [editingBlock, setEditingBlock] = useState<Block | null>(null);
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
-  const [localCategories, setLocalCategories] = useState<Category[]>(categories);
+  const [newCategories, setNewCategories] = useState<Category[]>([]);
+
+  const allCategories = [...categories, ...newCategories];
 
   useEffect(() => {
-    setLocalCategories(categories);
-  }, [categories]);
+    if (selectedBlock) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setEditingBlock(selectedBlock);
+       
+      setActiveTab('block');
+    }
+  }, [selectedBlock]);
 
   const showMessage = (type: 'success' | 'error', text: string) => {
     setMessage({ type, text });
@@ -34,107 +64,200 @@ export default function CRUDPanel({
 
   const closePanel = () => {
     setActiveTab(null);
+    setEditingCategory(null);
+    setEditingEntity(null);
+    setEditingBlock(null);
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const startEditCategory = (category: Category) => {
+    setEditingCategory(category);
+    setActiveTab('category');
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const startEditEntity = (entity: Entity) => {
+    setEditingEntity(entity);
+    setActiveTab('entity');
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const startEditBlock = (block: Block) => {
+    setEditingBlock(block);
+    setActiveTab('block');
   };
 
   return (
-    <div className="p-2">
+    <div className="p-2 relative">
       {activeTab && (
         <button
           onClick={closePanel}
-          className="absolute top-2 right-2 text-gray-500 hover:text-gray-700 text-lg font-bold"
+          className="absolute top-2 right-2 p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors z-10"
         >
-          ✕
+          <X className="w-4 h-4" />
         </button>
       )}
 
       {!activeTab && (
-        <div className="flex gap-1">
+        <div className="flex gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('entity')}
-            className="px-2 py-1 text-xs font-bold rounded bg-indigo-600 text-white hover:bg-indigo-700"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-200 transition-all"
           >
-            + Entidad
+            <Plus className="w-4 h-4" />
+            Entidad
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('category')}
-            className="px-2 py-1 text-xs font-bold rounded bg-green-600 text-white hover:bg-green-700"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-200 transition-all"
           >
-            + Categoría
+            <FolderPlus className="w-4 h-4" />
+            Categoría
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('block')}
             disabled={!selectedEntity}
-            className="px-2 py-1 text-xs font-bold rounded bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none shadow-lg shadow-orange-200 transition-all"
           >
-            + Bloque
+            <Layers className="w-4 h-4" />
+            Bloque
           </button>
         </div>
       )}
 
       {message && (
-        <div className={`p-2 mb-2 rounded text-xs ${
-          message.type === 'success' 
-            ? 'bg-green-100 text-green-800' 
-            : 'bg-red-100 text-red-800'
+        <div className={`p-3 mb-3 rounded-xl text-sm font-medium animate-fade-in flex items-center gap-2 ${
+          message.type === 'success'
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : 'bg-red-50 text-red-700 border border-red-200'
         }`}>
+          <Check className={`w-4 h-4 ${message.type === 'success' ? '' : 'hidden'}`} />
           {message.text}
         </div>
       )}
 
       {activeTab === 'category' && (
-        <CategoryForm 
+        <CategoryForm
+          category={editingCategory}
           onClose={closePanel}
           onSubmit={async (data) => {
             try {
-              const created = await api.categories.create(data);
-              const new_cat = { id: created._id, name: created.name, icon: created.icon };
-              setLocalCategories([...localCategories, new_cat]);
-              showMessage('success', `✓ "${created.name}" creada`);
+              if (editingCategory) {
+                const updated = await api.categories.update(editingCategory.id, data);
+                showMessage('success', `"${updated.name}" actualizada`);
+                onCategoryUpdated?.({ id: updated._id, name: updated.name, icon: updated.icon });
+              } else {
+                const created = await api.categories.create(data);
+                const new_cat = { id: created._id, name: created.name, icon: created.icon };
+                setNewCategories([...newCategories, new_cat]);
+                showMessage('success', `"${created.name}" creada`);
+                onCategoryCreated?.(new_cat);
+              }
               closePanel();
             } catch (e) {
               showMessage('error', (e as Error).message);
             }
           }}
+          onDelete={editingCategory ? async () => {
+            try {
+              await api.categories.delete(editingCategory.id);
+              showMessage('success', 'Categoría eliminada');
+              onCategoryDeleted?.(editingCategory.id);
+              closePanel();
+            } catch (e) {
+              showMessage('error', (e as Error).message);
+            }
+          } : undefined}
         />
       )}
 
       {activeTab === 'entity' && (
-        <EntityForm 
-          categories={localCategories}
+        <EntityForm
+          entity={editingEntity}
+          categories={allCategories}
           onClose={closePanel}
           onSubmit={async (data) => {
             try {
-              const created = await api.entities.create(data);
-              const entity = {
-                id: created._id,
-                categoryId: created.categoryId,
-                name: created.name,
-                description: created.description,
-                type: created.type,
-                meta: created.meta,
-                blocks: [],
-              };
-              showMessage('success', `✓ "${created.name}" creada`);
-              onEntityCreated?.(entity);
+              if (editingEntity) {
+                const updated = await api.entities.update(editingEntity.id, data);
+                const entity: Entity = {
+                  id: updated._id,
+                  categoryId: updated.categoryId,
+                  name: updated.name,
+                  description: updated.description,
+                  type: updated.type,
+                  meta: updated.meta,
+                  blocks: editingEntity.blocks,
+                };
+                showMessage('success', `"${updated.name}" actualizada`);
+                onEntityUpdated?.(entity);
+              } else {
+                const created = await api.entities.create(data);
+                const entity = {
+                  id: created._id,
+                  categoryId: created.categoryId,
+                  name: created.name,
+                  description: created.description,
+                  type: created.type,
+                  meta: created.meta,
+                  blocks: [],
+                };
+                showMessage('success', `"${created.name}" creada`);
+                onEntityCreated?.(entity);
+              }
               closePanel();
             } catch (e) {
               showMessage('error', (e as Error).message);
             }
           }}
+          onDelete={editingEntity ? async () => {
+            try {
+              await api.entities.delete(editingEntity.id);
+              showMessage('success', 'Entidad eliminada');
+              onEntityDeleted?.(editingEntity.id);
+              closePanel();
+            } catch (e) {
+              showMessage('error', (e as Error).message);
+            }
+          } : undefined}
         />
       )}
 
       {activeTab === 'block' && selectedEntity && (
-        <BlockForm 
+        <BlockForm
+          block={editingBlock}
           entity={selectedEntity}
           onClose={closePanel}
-          onSubmit={async () => {
-            showMessage('success', '✓ Bloque creado');
-            closePanel();
+          onSubmit={async (updatedBlock) => {
+            if (editingBlock) {
+              showMessage('success', 'Bloque actualizado');
+              onBlockUpdated?.(updatedBlock || editingBlock);
+              closePanel();
+            } else {
+              showMessage('success', 'Bloque creado');
+              onBlockCreated?.();
+              closePanel();
+            }
           }}
+          onDelete={editingBlock ? async () => {
+            try {
+              const blockId = editingBlock.id;
+              console.log('Deleting block with id:', blockId, 'raw value:', JSON.stringify(blockId));
+              if (!blockId || blockId === '') {
+                showMessage('error', 'ID de bloque inválida');
+                return;
+              }
+              await api.blocks.delete(blockId);
+              showMessage('success', 'Bloque eliminado');
+              onBlockDeleted?.(blockId);
+              closePanel();
+            } catch (e) {
+              showMessage('error', (e as Error).message);
+            }
+          } : undefined}
         />
       )}
     </div>
@@ -142,83 +265,104 @@ export default function CRUDPanel({
 }
 
 interface CategoryFormProps {
+  category?: Category | null;
   onClose?: () => void;
   onSubmit: (data: { name: string; icon: string }) => void;
+  onDelete?: () => void;
 }
 
-function CategoryForm({ onClose, onSubmit }: CategoryFormProps) {
-  const [name, setName] = useState('');
-  const [icon, setIcon] = useState('📁');
+function CategoryForm({ category, onClose, onSubmit, onDelete }: CategoryFormProps) {
+  const [name, setName] = useState(category?.name || '');
+  const [icon, setIcon] = useState(category?.icon || '📁');
 
-  const icons = ['✈️', '💊', '💰', '🏠', '🏪', '🚗', '🎓', '🏥', '📱', '💼', '🎮', '📦'];
+  const isEditing = !!category;
 
   return (
-    <div className="p-2 bg-white border border-gray-300 rounded text-sm">
-      <div className="flex items-center gap-2 mb-2">
+    <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-lg animate-slide-up">
+      <h3 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+        <FolderPlus className="w-4 h-4 text-emerald-600" />
+        {isEditing ? 'Editar Categoría' : 'Nueva Categoría'}
+      </h3>
+      <div className="space-y-3">
         <input
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="flex-1 px-2 py-1 border border-gray-300 rounded text-xs"
-          placeholder="Nombre categoría"
+          className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+          placeholder="Nombre de la categoría"
           autoFocus
         />
-        <button
-          type="button"
-          onClick={() => setIcon('📁')}
-          className={`w-6 h-6 text-sm rounded ${icon === '📁' ? 'bg-indigo-100 ring-1 ring-indigo-500' : 'bg-gray-100'}`}
-        >
-          📁
-        </button>
-      </div>
-      <div className="flex flex-wrap gap-1 mb-2">
-        {icons.slice(0, 6).map((i) => (
+        <div>
+          <label className="block text-xs font-medium text-slate-500 mb-2">Icono</label>
+          <div className="flex flex-wrap gap-2">
+            {categoryIconOptions.map((i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setIcon(i)}
+                className={`w-9 h-9 text-lg rounded-xl transition-all ${
+                  icon === i
+                    ? 'bg-indigo-100 ring-2 ring-indigo-500 shadow-md'
+                    : 'bg-slate-100 hover:bg-slate-200'
+                }`}
+              >
+                {i}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex gap-2 pt-2">
           <button
-            key={i}
-            type="button"
-            onClick={() => setIcon(i)}
-            className={`w-6 h-6 text-xs rounded ${icon === i ? 'bg-indigo-100 ring-1 ring-indigo-500' : 'bg-gray-100'}`}
+            onClick={() => onSubmit({ name, icon })}
+            disabled={!name.trim()}
+            className="flex-1 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-bold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
           >
-            {i}
+            {isEditing ? <Save className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+            {isEditing ? 'Guardar' : 'Crear'}
           </button>
-        ))}
-      </div>
-      <div className="flex gap-1">
-        <button
-          onClick={() => onSubmit({ name, icon })}
-          disabled={!name.trim()}
-          className="flex-1 py-1 bg-green-600 text-white rounded text-xs font-bold hover:bg-green-700 disabled:opacity-50"
-        >
-          Crear
-        </button>
-        {onClose && (
-          <button
-            onClick={onClose}
-            className="px-3 py-1 bg-gray-200 text-gray-700 rounded text-xs"
-          >
-            Cancelar
-          </button>
-        )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="px-4 py-2.5 bg-red-100 text-red-600 rounded-xl text-sm font-medium hover:bg-red-200 transition-colors flex items-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              Eliminar
+            </button>
+          )}
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="px-4 py-2.5 bg-slate-100 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-200 transition-colors"
+            >
+              Cancelar
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
 interface EntityFormProps {
+  entity?: Entity | null;
   categories: Category[];
   onClose?: () => void;
   onSubmit: (data: { categoryId: string; name: string; description: string; type: string; meta: Record<string, unknown> }) => void;
+  onDelete?: () => void;
 }
 
-function EntityForm({ categories, onClose, onSubmit }: EntityFormProps) {
-  const [categoryId, setCategoryId] = useState(categories[0]?.id || '');
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [entityType, setEntityType] = useState('');
-  const [meta, setMeta] = useState<Record<string, string>>({});
+function EntityForm({ entity, categories, onClose, onSubmit, onDelete }: EntityFormProps) {
+  const [categoryId, setCategoryId] = useState(entity?.categoryId || categories[0]?.id || '');
+  const [name, setName] = useState(entity?.name || '');
+  const [description, setDescription] = useState(entity?.description || '');
+  const [entityType, setEntityType] = useState(entity?.type || '');
+  const [meta, setMeta] = useState<Record<string, string>>(entity?.meta as Record<string, string> || {});
   const [newMetaKey, setNewMetaKey] = useState('');
   const [newMetaValue, setNewMetaValue] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
+
+  const isEditing = !!entity;
 
   const addMeta = () => {
     if (newMetaKey && newMetaValue) {
@@ -229,123 +373,164 @@ function EntityForm({ categories, onClose, onSubmit }: EntityFormProps) {
   };
 
   const removeMeta = (key: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { [key]: _, ...rest } = meta;
     setMeta(rest);
   };
 
-  return (
-    <div className="p-2 bg-white border border-gray-300 rounded text-sm">
-      <select
-        value={categoryId}
-        onChange={(e) => setCategoryId(e.target.value)}
-        className="w-full px-2 py-1 border border-gray-300 rounded text-xs mb-2"
-      >
-        {categories.map((cat) => (
-          <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
-        ))}
-      </select>
-      <input
-        type="text"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        className="w-full px-2 py-1 border border-gray-300 rounded text-xs mb-2"
-        placeholder="Nombre entidad"
-        autoFocus
-      />
-      <input
-        type="text"
-        value={entityType}
-        onChange={(e) => setEntityType(e.target.value)}
-        className="w-full px-2 py-1 border border-gray-300 rounded text-xs mb-2"
-        placeholder="Tipo (opcional)"
-      />
-      <textarea
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        className="w-full px-2 py-1 border border-gray-300 rounded text-xs mb-2"
-        rows={2}
-        placeholder="Descripción"
-      />
-      
-      <button
-        type="button"
-        onClick={() => setShowAdvanced(!showAdvanced)}
-        className="text-xs text-blue-600 mb-2"
-      >
-        {showAdvanced ? '▼' : '▶'} Metadatos ({Object.keys(meta).length})
-      </button>
-      
-      {showAdvanced && (
-        <div className="mb-2 p-2 bg-gray-50 rounded">
-          {Object.entries(meta).map(([key, value]) => (
-            <div key={key} className="flex items-center gap-1 mb-1">
-              <span className="flex-1 text-xs bg-white px-1 py-0.5 rounded truncate">{key}: {value}</span>
-              <button type="button" onClick={() => removeMeta(key)} className="text-red-600 text-xs">✕</button>
-            </div>
-          ))}
-          <div className="flex gap-1">
-            <input type="text" value={newMetaKey} onChange={(e) => setNewMetaKey(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="campo" />
-            <input type="text" value={newMetaValue} onChange={(e) => setNewMetaValue(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="valor" />
-            <button type="button" onClick={addMeta} className="px-2 py-0.5 bg-gray-200 rounded text-xs">+</button>
-          </div>
-        </div>
-      )}
+  const entityTypes = ['trip', 'medication', 'finance', 'home', 'restaurant'];
 
-      <div className="flex gap-1">
-        <button
-          onClick={() => onSubmit({ categoryId, name, description, type: entityType, meta })}
-          disabled={!name.trim() || !categoryId}
-          className="flex-1 py-1 bg-indigo-600 text-white rounded text-xs font-bold hover:bg-indigo-700 disabled:opacity-50"
+  return (
+    <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-lg animate-slide-up">
+      <h3 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+        <Layers className="w-4 h-4 text-indigo-600" />
+        {isEditing ? 'Editar Entidad' : 'Nueva Entidad'}
+      </h3>
+      <div className="space-y-3">
+        <select
+          value={categoryId}
+          onChange={(e) => setCategoryId(e.target.value)}
+          className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
         >
-          Crear
+          <option value="">Selecciona una categoría</option>
+          {categories.map((cat) => (
+            <option key={cat.id} value={cat.id}>{cat.icon} {cat.name}</option>
+          ))}
+        </select>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+          placeholder="Nombre de la entidad"
+          autoFocus
+        />
+        <select
+          value={entityType}
+          onChange={(e) => setEntityType(e.target.value)}
+          className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+        >
+          <option value="">Tipo (opcional)</option>
+          {entityTypes.map((type) => (
+            <option key={type} value={type}>{type}</option>
+          ))}
+        </select>
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all resize-none"
+          rows={2}
+          placeholder="Descripción"
+        />
+
+        <button
+          type="button"
+          onClick={() => setShowAdvanced(!showAdvanced)}
+          className="text-xs text-indigo-600 font-semibold flex items-center gap-1"
+        >
+          {showAdvanced ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          Metadatos ({Object.keys(meta).length})
         </button>
-        {onClose && <button onClick={onClose} className="px-3 py-1 bg-gray-200 text-gray-700 rounded text-xs">✕</button>}
+
+        {showAdvanced && (
+          <div className="p-3 bg-slate-50 rounded-xl space-y-2">
+            {Object.entries(meta).map(([key, value]) => (
+              <div key={key} className="flex items-center gap-2">
+                <span className="flex-1 text-xs bg-white px-2 py-1.5 rounded-lg truncate">{key}: {value}</span>
+                <button type="button" onClick={() => removeMeta(key)} className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+            <div className="flex gap-2">
+              <input type="text" value={newMetaKey} onChange={(e) => setNewMetaKey(e.target.value)} className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg text-xs" placeholder="campo" />
+              <input type="text" value={newMetaValue} onChange={(e) => setNewMetaValue(e.target.value)} className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg text-xs" placeholder="valor" />
+              <button type="button" onClick={addMeta} className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-bold">+</button>
+            </div>
+          </div>
+        )}
+
+        <div className="flex gap-2 pt-2">
+          <button
+            onClick={() => onSubmit({ categoryId, name, description, type: entityType, meta })}
+            disabled={!name.trim() || !categoryId}
+            className="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+          >
+            {isEditing ? <Save className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+            {isEditing ? 'Guardar' : 'Crear'}
+          </button>
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="px-4 py-2.5 bg-red-100 text-red-600 rounded-xl text-sm font-medium hover:bg-red-200 transition-colors flex items-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              Eliminar
+            </button>
+          )}
+          {onClose && (
+            <button onClick={onClose} className="px-4 py-2.5 bg-slate-100 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-200 transition-colors">
+              Cancelar
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
 interface BlockFormProps {
+  block?: Block | null;
   entity: Entity;
   onClose?: () => void;
-  onSubmit: () => void;
+  onSubmit: (updatedBlock?: Block) => void;
+  onDelete?: () => void;
 }
 
-function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
-  const [blockType, setBlockType] = useState('task');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [extraData, setExtraData] = useState<Record<string, string>>({});
+function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProps) {
+  const [blockType, setBlockType] = useState(block?.type || 'task');
+  const [title, setTitle] = useState(block?.data?.title as string || '');
+  const [description, setDescription] = useState(block?.data?.description as string || '');
+  const [extraData, setExtraData] = useState<Record<string, string>>(block?.data || {});
   const [newDataKey, setNewDataKey] = useState('');
   const [newDataValue, setNewDataValue] = useState('');
-  
-  const [hasSchedule, setHasSchedule] = useState(false);
-  const [scheduleType, setScheduleType] = useState<'fixed' | 'interval' | 'weekly'>('fixed');
-  const [scheduleDate, setScheduleDate] = useState('');
-  const [scheduleTime, setScheduleTime] = useState('');
-  const [scheduleIntervalHours, setScheduleIntervalHours] = useState('');
-  const [scheduleStartDate, setScheduleStartDate] = useState('');
-  const [scheduleStartTime, setScheduleStartTime] = useState('');
-  const [scheduleDays, setScheduleDays] = useState<string[]>([]);
-  
-  const [showSchedule, setShowSchedule] = useState(false);
-  const [showWorkflowSteps, setShowWorkflowSteps] = useState(false);
-  const [workflowSteps, setWorkflowSteps] = useState<{ title: string; description: string }[]>([
-    { title: '', description: '' }
-  ]);
 
-  const blockTypes = ['task', 'reminder', 'payment', 'workflow'];
+  const hasSchedule = !!block?.schedule;
+  const [scheduleType, setScheduleType] = useState<'fixed' | 'interval' | 'weekly'>(block?.schedule?.type as 'fixed' | 'interval' | 'weekly' || 'fixed');
+  const [scheduleDate, setScheduleDate] = useState(block?.schedule?.date ? new Date(block.schedule.date as unknown as string).toISOString().split('T')[0] : '');
+  const [scheduleTime, setScheduleTime] = useState(block?.schedule?.time || '');
+  const [scheduleIntervalHours, setScheduleIntervalHours] = useState(block?.schedule?.intervalHours?.toString() || '');
+  const [scheduleStartDate, setScheduleStartDate] = useState(block?.schedule?.startDate ? new Date(block.schedule.startDate as unknown as string).toISOString().split('T')[0] : '');
+  const [scheduleStartTime, setScheduleStartTime] = useState(block?.schedule?.time || '');
+  const [scheduleDays, setScheduleDays] = useState<string[]>(block?.schedule?.daysOfWeek || []);
+
+  const [showSchedule, setShowSchedule] = useState(!!block?.schedule);
+  const [workflowSteps, setWorkflowSteps] = useState<{ title: string; description: string }[]>(
+    block?.type === 'workflow' && block?.data?.steps 
+      ? (block.data.steps as { title: string; description: string }[])
+      : [{ title: '', description: '' }]
+  );
+
+  const isEditing = !!block;
+
+  const blockTypes = [
+    { value: 'task', label: 'Tarea' },
+    { value: 'reminder', label: 'Recordatorio' },
+    { value: 'payment', label: 'Pago' },
+    { value: 'workflow', label: 'Flujo' },
+  ];
 
   const addExtraData = () => {
     if (newDataKey && newDataValue) {
-      const newData = { ...extraData, [newDataKey]: newDataValue };
-      setExtraData(newData);
+      setExtraData({ ...extraData, [newDataKey]: newDataValue });
       setNewDataKey('');
       setNewDataValue('');
     }
   };
 
   const removeExtraData = (key: string) => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { [key]: _, ...rest } = extraData;
     setExtraData(rest);
   };
@@ -368,18 +553,18 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
     if (!hasSchedule) return undefined;
     return {
       type: scheduleType,
-      date: scheduleType === 'fixed' && scheduleDate 
-        ? new Date(scheduleDate + (scheduleTime ? 'T' + scheduleTime : '')) 
+      date: scheduleType === 'fixed' && scheduleDate
+        ? new Date(scheduleDate + (scheduleTime ? 'T' + scheduleTime : ''))
         : undefined,
       time: scheduleType !== 'fixed' ? scheduleTime || undefined : undefined,
-      intervalHours: scheduleType === 'interval' && scheduleIntervalHours 
-        ? parseInt(scheduleIntervalHours) 
+      intervalHours: scheduleType === 'interval' && scheduleIntervalHours
+        ? parseInt(scheduleIntervalHours)
         : undefined,
       startDate: scheduleType === 'interval' && (scheduleStartDate || scheduleStartTime)
         ? new Date((scheduleStartDate || new Date().toISOString().split('T')[0]) + (scheduleStartTime ? 'T' + scheduleStartTime : ''))
         : undefined,
-      daysOfWeek: scheduleType === 'weekly' && scheduleDays.length > 0 
-        ? scheduleDays 
+      daysOfWeek: scheduleType === 'weekly' && scheduleDays.length > 0
+        ? scheduleDays
         : undefined,
     };
   };
@@ -391,228 +576,299 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
 
     if (blockType === 'workflow') {
       if (workflowSteps.some(s => !s.title.trim())) return;
-      
-      const workflowBlock = await api.blocks.create({
-        entityId,
-        type: 'workflow',
-        data: {
-          title: title.trim(),
-          description: description.trim(),
-          status: 'pending',
-        },
-        schedule: buildSchedule(),
-        parentBlockId: null,
-      });
 
-      if (!workflowBlock) return;
-      
-      onSubmit?.();
-
-      for (const step of workflowSteps) {
-        await api.blocks.create({
-          entityId,
-          type: 'step',
+      if (isEditing && block) {
+        const blockId = block.id;
+        console.log('Updating workflow block with id:', blockId);
+        const updated = await api.blocks.update(blockId, {
+          type: 'workflow',
           data: {
-            title: step.title.trim(),
-            description: step.description.trim(),
+            title: title.trim(),
+            description: description.trim(),
+            status: block.data?.status || 'pending',
+            steps: workflowSteps,
+          },
+          schedule: buildSchedule(),
+        });
+        onSubmit?.(transformBlock(updated));
+      } else {
+        const workflowBlock = await api.blocks.create({
+          entityId,
+          type: 'workflow',
+          data: {
+            title: title.trim(),
+            description: description.trim(),
             status: 'pending',
           },
           schedule: buildSchedule(),
-          parentBlockId: workflowBlock._id,
+          parentBlockId: null,
         });
+
+        if (!workflowBlock) return;
+
+        onSubmit?.();
+
+        for (const step of workflowSteps) {
+          await api.blocks.create({
+            entityId,
+            type: 'step',
+            data: {
+              title: step.title.trim(),
+              description: step.description.trim(),
+              status: 'pending',
+            },
+            schedule: buildSchedule(),
+            parentBlockId: workflowBlock._id,
+          });
+        }
       }
     } else {
       const blockData = {
         title: title.trim(),
         description: description.trim(),
-        status: 'pending',
+        status: block?.data?.status || 'pending',
         ...extraData,
       };
-      await api.blocks.create({
-        entityId: entity.id,
-        type: blockType,
-        data: blockData,
-        schedule: buildSchedule(),
-      });
-      onSubmit?.();
+
+      if (isEditing && block) {
+        const blockId = block.id;
+        console.log('Updating block with id:', blockId, 'raw:', JSON.stringify(blockId));
+        if (!blockId || blockId === '') {
+          showMessage('error', 'ID de bloque inválida');
+          return;
+        }
+        const updated = await api.blocks.update(blockId, {
+          type: blockType,
+          data: blockData,
+          schedule: buildSchedule(),
+        });
+        onSubmit?.(transformBlock(updated));
+      } else {
+        await api.blocks.create({
+          entityId: entity.id,
+          type: blockType,
+          data: blockData,
+          schedule: buildSchedule(),
+        });
+        onSubmit?.();
+      }
     }
   };
 
   return (
-    <div className="p-2 bg-white border border-gray-300 rounded text-sm">
-      <select
-        value={blockType}
-        onChange={(e) => setBlockType(e.target.value)}
-        className="w-full px-2 py-1 border border-gray-300 rounded text-xs mb-2"
-      >
-        {blockTypes.map((type) => (
-          <option key={type} value={type}>{type}</option>
-        ))}
-      </select>
+    <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-lg animate-slide-up max-h-[80vh] overflow-y-auto">
+      <h3 className="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+        <Calendar className="w-4 h-4 text-orange-600" />
+        {isEditing ? 'Editar Bloque' : 'Nuevo Bloque'}
+      </h3>
+      <div className="space-y-3">
+        <select
+          value={blockType}
+          onChange={(e) => setBlockType(e.target.value)}
+          className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+        >
+          {blockTypes.map((type) => (
+            <option key={type.value} value={type.value}>{type.label}</option>
+          ))}
+        </select>
 
-      <input
-        type="text"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        className="w-full px-2 py-1 border border-gray-300 rounded text-xs mb-2"
-        placeholder="Título *"
-        autoFocus
-      />
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+          placeholder="Título *"
+          autoFocus
+        />
 
-      <textarea
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        className="w-full px-2 py-1 border border-gray-300 rounded text-xs mb-2"
-        rows={2}
-        placeholder="Descripción"
-      />
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all resize-none"
+          rows={2}
+          placeholder="Descripción"
+        />
 
-      {blockType === 'workflow' && (
-        <div className="mb-2 p-2 bg-purple-50 rounded">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-medium text-purple-700">Pasos del flujo</span>
-            <button type="button" onClick={addWorkflowStep} className="px-2 py-1 bg-purple-200 text-purple-700 rounded text-xs">+ Paso</button>
-          </div>
-          {workflowSteps.map((step, index) => {
-            const nextId = index < workflowSteps.length - 1 ? crypto.randomUUID() : null;
-            return (
-              <div key={index} className="mb-2 p-2 bg-white rounded border border-purple-200">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs font-bold text-purple-600">#{index + 1}</span>
-                  <span className="text-xs text-gray-400 truncate">{nextId ? nextId.slice(0, 8) : 'null'}</span>
+        {blockType === 'workflow' && (
+          <div className="p-3 bg-gradient-to-br from-purple-50 to-indigo-50 rounded-xl border border-purple-100">
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs font-bold text-purple-700">Pasos del Flujo</span>
+              <button type="button" onClick={addWorkflowStep} className="px-3 py-1.5 bg-purple-600 text-white rounded-lg text-xs font-bold flex items-center gap-1">
+                <Plus className="w-3.5 h-3.5" />
+                Paso
+              </button>
+            </div>
+            {workflowSteps.map((step, index) => (
+              <div key={index} className="mb-3 p-3 bg-white rounded-xl border border-purple-100 last:mb-0">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="w-6 h-6 rounded-full bg-purple-100 text-purple-700 text-xs font-bold flex items-center justify-center">
+                    {index + 1}
+                  </span>
                   {index < workflowSteps.length - 1 && (
-                    <span className="text-xs text-gray-400 ml-auto">→</span>
-                  )}
-                  {index === workflowSteps.length - 1 && (
-                    <span className="text-xs text-gray-400 ml-auto">→ null</span>
+                    <span className="text-xs text-slate-400 ml-auto">→ siguiente</span>
                   )}
                   {workflowSteps.length > 1 && (
-                    <button type="button" onClick={() => removeWorkflowStep(index)} className="text-red-500 hover:text-red-700 text-xs">×</button>
+                    <button type="button" onClick={() => removeWorkflowStep(index)} className="p-1 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg ml-auto">
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   )}
                 </div>
                 <input
                   type="text"
                   value={step.title}
                   onChange={(e) => updateWorkflowStep(index, 'title', e.target.value)}
-                  className="w-full px-1 py-0.5 border border-gray-300 rounded text-xs mb-1"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs mb-1.5 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
                   placeholder={`Título paso ${index + 1} *`}
                 />
                 <textarea
                   value={step.description}
                   onChange={(e) => updateWorkflowStep(index, 'description', e.target.value)}
-                  className="w-full px-1 py-0.5 border border-gray-300 rounded text-xs"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs resize-none focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
                   rows={1}
                   placeholder="Descripción (opcional)"
                 />
               </div>
-            );
-          })}
-        </div>
-      )}
-
-      <button
-        type="button"
-        onClick={() => setShowSchedule(!showSchedule)}
-        className={`text-xs mb-2 ${hasSchedule ? 'text-green-600 font-bold' : 'text-blue-600'}`}
-      >
-        {showSchedule ? '▼' : '▶'} Schedule: {hasSchedule ? 'ACTIVO' : 'No asignado'}
-      </button>
-      
-      {showSchedule && (
-        <div className="mb-2 p-2 bg-gray-50 rounded">
-          <div className="flex items-center gap-2 mb-2">
-            <input
-              type="checkbox"
-              checked={hasSchedule}
-              onChange={(e) => setHasSchedule(e.target.checked)}
-              className="rounded"
-            />
-            <span className="text-xs font-medium">Activar schedule</span>
+            ))}
           </div>
-          
-          {hasSchedule && (
-            <>
-              <select
-                value={scheduleType}
-                onChange={(e) => setScheduleType(e.target.value as 'fixed' | 'interval' | 'weekly')}
-                className="w-full px-2 py-1 border border-gray-300 rounded text-xs mb-2"
-              >
-                <option value="fixed">Una fecha específica</option>
-                <option value="interval">Cada X horas</option>
-                <option value="weekly">Días de la semana</option>
-              </select>
-              
-              {scheduleType === 'fixed' && (
-                <div className="space-y-1">
-                  <input type="date" value={scheduleDate} onChange={(e) => setScheduleDate(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs" />
-                  <input type="time" value={scheduleTime} onChange={(e) => setScheduleTime(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs" placeholder="Hora (opcional)" />
-                </div>
-              )}
-              
-              {scheduleType === 'interval' && (
-                <div className="space-y-2">
-                  <input type="number" value={scheduleIntervalHours} onChange={(e) => setScheduleIntervalHours(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs" placeholder="Horas entre cada ejecución" />
-                  <div className="flex gap-1">
-                    <input type="date" value={scheduleStartDate} onChange={(e) => setScheduleStartDate(e.target.value)} className="flex-1 px-2 py-1 border border-gray-300 rounded text-xs" placeholder="Desde fecha" />
-                    <input type="time" value={scheduleStartTime} onChange={(e) => setScheduleStartTime(e.target.value)} className="flex-1 px-2 py-1 border border-gray-300 rounded text-xs" placeholder="Hora" />
+        )}
+
+        <button
+          type="button"
+          onClick={() => setShowSchedule(!showSchedule)}
+          className={`text-xs font-semibold flex items-center gap-1.5 ${hasSchedule ? 'text-emerald-600' : 'text-indigo-600'}`}
+        >
+          {showSchedule ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          Programación: {hasSchedule ? 'ACTIVA' : 'No asignada'}
+        </button>
+
+        {showSchedule && (
+          <div className="p-3 bg-slate-50 rounded-xl space-y-3">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hasSchedule}
+                onChange={(e) => setHasSchedule(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span className="text-xs font-medium text-slate-600">Activar programación</span>
+            </label>
+
+            {hasSchedule && (
+              <>
+                <select
+                  value={scheduleType}
+                  onChange={(e) => setScheduleType(e.target.value as 'fixed' | 'interval' | 'weekly')}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                >
+                  <option value="fixed">Una fecha específica</option>
+                  <option value="interval">Cada X horas</option>
+                  <option value="weekly">Días de la semana</option>
+                </select>
+
+                {scheduleType === 'fixed' && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <input type="date" value={scheduleDate} onChange={(e) => setScheduleDate(e.target.value)} className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+                    <input type="time" value={scheduleTime} onChange={(e) => setScheduleTime(e.target.value)} className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
                   </div>
-                  {scheduleIntervalHours && (
-                    <p className="text-xs text-gray-500">
-                      {scheduleStartDate || scheduleStartTime
-                        ? `Desde ${scheduleStartDate || ''} ${scheduleStartTime || ''}, cada ${scheduleIntervalHours}h`
-                        : `Cada ${scheduleIntervalHours} horas`}
-                    </p>
-                  )}
-                </div>
-              )}
-              
-              {scheduleType === 'weekly' && (
-                <div className="space-y-1">
-                  <div className="flex flex-wrap gap-1">
-                    {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((day, i) => {
-                      const dayKey = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'][i];
-                      return (
-                        <button key={day} type="button" onClick={() => setScheduleDays(scheduleDays.includes(dayKey) ? scheduleDays.filter(d => d !== dayKey) : [...scheduleDays, dayKey])} className={`px-2 py-1 text-xs rounded ${scheduleDays.includes(dayKey) ? 'bg-indigo-600 text-white' : 'bg-gray-200'}`}>{day}</button>
-                      );
-                    })}
+                )}
+
+                {scheduleType === 'interval' && (
+                  <div className="space-y-2">
+                    <input type="number" value={scheduleIntervalHours} onChange={(e) => setScheduleIntervalHours(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs" placeholder="Horas entre ejecuciones" />
+                    <div className="grid grid-cols-2 gap-2">
+                      <input type="date" value={scheduleStartDate} onChange={(e) => setScheduleStartDate(e.target.value)} className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+                      <input type="time" value={scheduleStartTime} onChange={(e) => setScheduleStartTime(e.target.value)} className="px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+                    </div>
+                    {scheduleIntervalHours && (
+                      <p className="text-xs text-slate-500">
+                        Cada {scheduleIntervalHours} horas
+                      </p>
+                    )}
                   </div>
-                  <input type="time" value={scheduleTime} onChange={(e) => setScheduleTime(e.target.value)} className="w-full px-2 py-1 border border-gray-300 rounded text-xs" placeholder="Hora (opcional)" />
-                </div>
-              )}
-            </>
+                )}
+
+                {scheduleType === 'weekly' && (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((day, i) => {
+                        const dayKey = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'][i];
+                        return (
+                          <button
+                            key={day}
+                            type="button"
+                            onClick={() => setScheduleDays(scheduleDays.includes(dayKey) ? scheduleDays.filter(d => d !== dayKey) : [...scheduleDays, dayKey])}
+                            className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+                              scheduleDays.includes(dayKey)
+                                ? 'bg-indigo-600 text-white shadow-md'
+                                : 'bg-white border border-slate-200 text-slate-600 hover:border-indigo-300'
+                            }`}
+                          >
+                            {day}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <input type="time" value={scheduleTime} onChange={(e) => setScheduleTime(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs" />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {blockType !== 'workflow' && (
+          <>
+            {Object.keys(extraData).length > 0 && (
+              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100">
+                <p className="text-xs font-semibold text-emerald-700 mb-2">Campos extra:</p>
+                {Object.entries(extraData).map(([key, value]) => (
+                  <div key={key} className="flex items-center gap-2 mb-1.5 last:mb-0">
+                    <span className="text-emerald-600 font-medium text-xs">{key}:</span>
+                    <span className="text-emerald-800 text-xs flex-1">{value}</span>
+                    <button type="button" onClick={() => removeExtraData(key)} className="p-1 text-red-400 hover:text-red-600">
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="p-3 bg-slate-50 rounded-xl">
+              <p className="text-xs font-medium text-slate-600 mb-2">Agregar campo extra:</p>
+              <div className="flex gap-2">
+                <input type="text" value={newDataKey} onChange={(e) => setNewDataKey(e.target.value)} className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg text-xs" placeholder="clave" />
+                <input type="text" value={newDataValue} onChange={(e) => setNewDataValue(e.target.value)} className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg text-xs" placeholder="valor" />
+                <button type="button" onClick={addExtraData} className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">+</button>
+              </div>
+            </div>
+          </>
+        )}
+
+        <div className="flex gap-2 pt-2">
+          <button
+            onClick={handleSubmit}
+            disabled={blockType === 'workflow' ? workflowSteps.some(s => !s.title.trim()) : !title.trim()}
+            className="flex-1 py-2.5 bg-orange-600 text-white rounded-xl text-sm font-bold hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 shadow-lg shadow-orange-200"
+          >
+            {isEditing ? <Save className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+            {isEditing ? 'Guardar' : 'Crear bloque'}
+          </button>
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              className="px-4 py-2.5 bg-red-100 text-red-600 rounded-xl text-sm font-medium hover:bg-red-200 transition-colors flex items-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              Eliminar
+            </button>
+          )}
+          {onClose && (
+            <button onClick={onClose} className="px-4 py-2.5 bg-slate-100 text-slate-600 rounded-xl text-sm font-medium hover:bg-slate-200 transition-colors">
+              Cancelar
+            </button>
           )}
         </div>
-      )}
-
-      {blockType !== 'workflow' && (
-        <>
-          {Object.keys(extraData).length > 0 && (
-            <div className="mb-2 p-2 bg-green-50 rounded">
-              <p className="text-xs font-medium text-green-700 mb-1">Campos extra:</p>
-              {Object.entries(extraData).map(([key, value]) => (
-                <div key={key} className="flex items-center gap-1 text-xs mb-1">
-                  <span className="text-green-600 font-medium">{key}:</span>
-                  <span className="text-green-800">{value}</span>
-                  <button type="button" onClick={() => removeExtraData(key)} className="ml-auto text-red-500 hover:text-red-700">×</button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="mb-2 p-2 bg-gray-50 rounded">
-            <p className="text-xs font-medium text-gray-600 mb-1">Agregar campo extra:</p>
-            <div className="flex gap-1">
-              <input type="text" value={newDataKey} onChange={(e) => setNewDataKey(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="clave" />
-              <input type="text" value={newDataValue} onChange={(e) => setNewDataValue(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="valor" />
-              <button type="button" onClick={addExtraData} className="px-2 py-0.5 bg-green-600 text-white rounded text-xs">+</button>
-            </div>
-          </div>
-        </>
-      )}
-
-      <div className="flex gap-1">
-        <button onClick={handleSubmit} disabled={blockType === 'workflow' ? workflowSteps.some(s => !s.title.trim()) : !title.trim()} className="flex-1 py-1 bg-orange-600 text-white rounded text-xs font-bold hover:bg-orange-700 disabled:opacity-50">Crear bloque</button>
-        {onClose && <button onClick={onClose} className="px-3 py-1 bg-gray-200 text-gray-700 rounded text-xs">✕</button>}
       </div>
     </div>
   );

@@ -86,7 +86,7 @@ export async function createBlockEntity(input: {
       entityId: input.entityId,
       type: input.type,
       data: input.data,
-      schedule: input.schedule as any,
+      schedule: input.schedule ?? null,
       parentBlockId: input.parentBlockId,
     });
     return transformBlock(created);
@@ -97,7 +97,7 @@ export async function createBlockEntity(input: {
 
 export async function updateBlockEntity(blockId: string, updates: Partial<Omit<Block, 'id' | 'entityId'>>): Promise<Block | null> {
   try {
-    const updated = await api.blocks.update(blockId, updates as any);
+    const updated = await api.blocks.update(blockId, updates);
     return transformBlock(updated);
   } catch {
     return null;

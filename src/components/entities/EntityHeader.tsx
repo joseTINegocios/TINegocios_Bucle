@@ -1,38 +1,43 @@
 'use client';
 
 import { Entity } from '@/types';
+import { Plane, Pill, Wallet, Home, UtensilsCrossed, MapPin } from 'lucide-react';
 
 interface EntityHeaderProps {
   entity: Entity;
 }
 
+const categoryIcons: Record<string, { icon: React.ComponentType<{ className?: string; size?: number }>; gradient: string }> = {
+  trip: { icon: Plane, gradient: 'from-sky-100 to-blue-100' },
+  medication: { icon: Pill, gradient: 'from-rose-100 to-pink-100' },
+  finance: { icon: Wallet, gradient: 'from-emerald-100 to-green-100' },
+  home: { icon: Home, gradient: 'from-amber-100 to-orange-100' },
+  restaurant: { icon: UtensilsCrossed, gradient: 'from-rose-100 to-red-100' },
+  default: { icon: MapPin, gradient: 'from-indigo-100 to-purple-100' },
+};
+
 export default function EntityHeader({ entity }: EntityHeaderProps) {
-  const categoryIcons: Record<string, string> = {
-    trip: '✈️',
-    medication: '💊',
-    finance: '💰',
-    home: '🏠',
-    restaurant: '🍽️',
-  };
+  const config = categoryIcons[entity.type] || categoryIcons.default;
+  const IconComponent = config.icon;
 
   return (
-    <div className="p-6 bg-white border-b border-gray-200">
-      <div className="flex items-start gap-4">
-        <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center text-3xl">
-          {categoryIcons[entity.type] || '📁'}
+    <div className="p-6 bg-gradient-to-r from-white to-slate-50 border-b border-slate-100">
+      <div className="flex items-start gap-5">
+        <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${config.gradient} flex items-center justify-center shadow-sm`}>
+          <IconComponent className="w-7 h-7 text-slate-600" size={28} />
         </div>
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-semibold text-gray-900">{entity.name}</h1>
-          <p className="text-sm text-gray-500 mt-1">{entity.description}</p>
+          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">{entity.name}</h1>
+          <p className="text-sm text-slate-500 mt-1 leading-relaxed">{entity.description}</p>
 
           {entity.meta && Object.keys(entity.meta).length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-3">
+            <div className="flex flex-wrap gap-2 mt-4">
               {Object.entries(entity.meta).map(([key, value]) => (
                 <span
                   key={key}
-                  className="px-2 py-1 text-xs bg-gray-100 text-gray-600 rounded"
+                  className="px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 text-slate-600 rounded-lg shadow-sm"
                 >
-                  {key}: {String(value)}
+                  <span className="text-slate-400">{key}:</span> {String(value)}
                 </span>
               ))}
             </div>

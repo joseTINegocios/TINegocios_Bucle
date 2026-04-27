@@ -1,6 +1,6 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
-import type { Block, Schedule, Category, Entity } from '@/types';
+import type { Block, Entity } from '@/types';
 
 export interface ApiCategory {
   _id: string;
@@ -10,11 +10,11 @@ export interface ApiCategory {
 
 export interface ApiBlock {
   _id: string;
-  entityId: any;
-  parentBlockId?: any | null;
+  entityId: string;
+  parentBlockId?: string | null;
   type: string;
-  data: any;
-  schedule?: any | null;
+  data: Record<string, unknown>;
+  schedule?: Record<string, unknown> | null;
 }
 
 export interface ApiEntity {
@@ -91,7 +91,7 @@ export function transformCategory(apiCat: ApiCategory) {
   return { id: apiCat._id, name: apiCat.name, icon: apiCat.icon };
 }
 
-export function transformEntity(apiEnt: any): Entity {
+export function transformEntity(apiEnt: ApiEntity): Entity {
   return {
     id: apiEnt._id,
     categoryId: typeof apiEnt.categoryId === 'string' ? apiEnt.categoryId : (apiEnt.categoryId?._id || ''),
@@ -99,11 +99,11 @@ export function transformEntity(apiEnt: any): Entity {
     description: apiEnt.description || '',
     type: apiEnt.type || 'generic',
     meta: apiEnt.meta || {},
-    blocks: (apiEnt.blocks || []).map((b: any) => transformBlock(b)),
+    blocks: (apiEnt.blocks || []).map((b) => transformBlock(b)),
   };
 }
 
-export function transformBlock(apiBlock: any): Block {
+export function transformBlock(apiBlock: ApiBlock): Block {
   return {
     id: apiBlock._id,
     entityId: typeof apiBlock.entityId === 'string' ? apiBlock.entityId : (apiBlock.entityId?._id || ''),

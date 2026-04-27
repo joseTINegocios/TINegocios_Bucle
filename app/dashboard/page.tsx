@@ -12,13 +12,6 @@ import BlockDetailPanel from '@/components/blocks/BlockDetailPanel';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
 import CRUDPanel from '@/components/crud/CRUDPanel';
 
-const typeColors: Record<string, string> = {
-  task: 'bg-blue-100 text-blue-800',
-  reminder: 'bg-orange-100 text-orange-800',
-  payment: 'bg-green-100 text-green-800',
-  workflow: 'bg-purple-100 text-purple-800',
-};
-
 export default function Dashboard() {
   const [categories, setCategories] = useState<{ id: string; name: string; icon: string }[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
@@ -48,12 +41,12 @@ export default function Dashboard() {
   }, []);
 
   const handleEntityCreated = (entity: Entity) => {
-    setEntities([...entities, entity]);
+    setEntities(prev => [...prev, entity]);
     setSelectedEntity(entity);
     setSelectedBlock(null);
   };
 
-  const handleBlockCreated = async () => {
+  const refreshEntity = async () => {
     if (selectedEntity) {
       try {
         const updated = await api.entities.get(selectedEntity.id);
@@ -113,10 +106,33 @@ export default function Dashboard() {
           />
           <CRUDPanel
             categories={categories}
-            entities={entities}
             selectedEntity={selectedEntity}
+            selectedBlock={selectedBlock}
             onEntityCreated={handleEntityCreated}
-            onBlockCreated={handleBlockCreated}
+            onEntityUpdated={(entity) => {
+              setEntities(prev => prev.map(e => e.id === entity.id ? entity : e));
+              if (selectedEntity?.id === entity.id) {
+                setSelectedEntity(entity);
+              }
+            }}
+            onEntityDeleted={(entityId) => {
+              setEntities(prev => prev.filter(e => e.id !== entityId));
+              if (selectedEntity?.id === entityId) {
+                setSelectedEntity(null);
+              }
+            }}
+            onBlockCreated={refreshEntity}
+            onBlockUpdated={() => refreshEntity()}
+            onBlockDeleted={() => refreshEntity()}
+            onCategoryCreated={(category) => {
+              setCategories(prev => [...prev, category]);
+            }}
+            onCategoryUpdated={(category) => {
+              setCategories(prev => prev.map(c => c.id === category.id ? category : c));
+            }}
+            onCategoryDeleted={(categoryId) => {
+              setCategories(prev => prev.filter(c => c.id !== categoryId));
+            }}
           />
         </div>
 
@@ -144,6 +160,7 @@ export default function Dashboard() {
                           block={block}
                           isSelected={selectedBlock?.id === block.id}
                           onClick={() => setSelectedBlock(block.id === selectedBlock?.id ? null : block)}
+                          onEdit={() => setSelectedBlock(block)}
                         />
                       ))}
                     </div>
@@ -160,6 +177,7 @@ export default function Dashboard() {
                           block={block}
                           isSelected={selectedBlock?.id === block.id}
                           onClick={() => setSelectedBlock(block.id === selectedBlock?.id ? null : block)}
+                          onEdit={() => setSelectedBlock(block)}
                         />
                       ))}
                     </div>
@@ -215,7 +233,6 @@ export default function Dashboard() {
                 block={selectedBlock}
                 allBlocks={selectedEntity?.blocks || []}
                 history={history}
-                onMarkDone={(block) => console.log('Mark done:', block.id)}
                 onClose={() => setSelectedBlock(null)}
               />
             </div>

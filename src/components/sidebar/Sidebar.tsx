@@ -1,63 +1,116 @@
 'use client';
 
 import { NavItem } from '@/types';
+import {
+  LayoutDashboard,
+  FolderKanban,
+  Bell,
+  Calendar,
+  History,
+  FileText,
+  Settings,
+  LogOut,
+  ChevronLeft,
+  ChevronRight,
+  Zap
+} from 'lucide-react';
 
 const navItems: NavItem[] = [
-  { label: 'Panel', icon: '📊', href: '/' },
-  { label: 'Entidades', icon: '📁', href: '/entities' },
-  { label: 'Recordatorios', icon: '🔔', href: '/reminders' },
-  { label: 'Calendario', icon: '📅', href: '/calendar' },
-  { label: 'Historial', icon: '📜', href: '/history' },
-  { label: 'Documentos', icon: '📄', href: '/documents' },
-  { label: 'Ajustes', icon: '⚙️', href: '/settings' },
+  { label: 'Panel', icon: 'dashboard', href: '/' },
+  { label: 'Entidades', icon: 'entities', href: '/entities' },
+  { label: 'Recordatorios', icon: 'reminders', href: '/reminders' },
+  { label: 'Calendario', icon: 'calendar', href: '/calendar' },
+  { label: 'Historial', icon: 'history', href: '/history' },
+  { label: 'Documentos', icon: 'documents', href: '/documents' },
+  { label: 'Ajustes', icon: 'settings', href: '/settings' },
 ];
+
+const iconMap: Record<string, React.ComponentType<{ className?: string; size?: number }>> = {
+  dashboard: LayoutDashboard,
+  entities: FolderKanban,
+  reminders: Bell,
+  calendar: Calendar,
+  history: History,
+  documents: FileText,
+  settings: Settings,
+};
 
 interface SidebarProps {
   activeRoute?: string;
   onNavigate?: (href: string) => void;
   collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-export default function Sidebar({ activeRoute = '/', onNavigate, collapsed = false }: SidebarProps) {
+export default function Sidebar({ activeRoute = '/', onNavigate, collapsed = false, onToggleCollapse }: SidebarProps) {
   return (
     <aside
-      className={`flex flex-col bg-white border-r border-gray-200 transition-all duration-300 ${
-        collapsed ? 'w-16' : 'w-64'
+      className={`flex flex-col bg-white border-r border-slate-200 transition-all duration-300 ease-smooth ${
+        collapsed ? 'w-20' : 'w-64'
       }`}
     >
-      <div className="p-4 border-b border-gray-200">
+      <div className="p-5 border-b border-slate-100">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold">
-            B
+          <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center shadow-md">
+            <Zap className="w-5 h-5 text-white" />
           </div>
-          {!collapsed && <span className="font-semibold text-gray-800">Bucle</span>}
+          {!collapsed && (
+            <div className="flex flex-col">
+              <span className="font-bold text-lg text-slate-800 tracking-tight">Bucle</span>
+              <span className="text-xs text-slate-500">Gestión inteligente</span>
+            </div>
+          )}
         </div>
       </div>
 
       <nav className="flex-1 p-3 space-y-1">
-        {navItems.map((item) => (
-          <button
-            key={item.href}
-            onClick={() => onNavigate?.(item.href)}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-              activeRoute === item.href
-                ? 'bg-indigo-50 text-indigo-700'
-                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-            }`}
-          >
-            <span className="text-lg">{item.icon}</span>
-            {!collapsed && <span>{item.label}</span>}
-          </button>
-        ))}
+        {navItems.map((item) => {
+          const IconComponent = iconMap[item.icon] || LayoutDashboard;
+          const isActive = activeRoute === item.href;
+
+          return (
+            <button
+              key={item.href}
+              onClick={() => onNavigate?.(item.href)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
+                isActive
+                  ? 'bg-indigo-50 text-indigo-700 shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+              } ${collapsed ? 'justify-center' : ''}`}
+            >
+              <IconComponent
+                className={`w-5 h-5 flex-shrink-0 ${isActive ? 'text-indigo-600' : 'text-slate-500'}`}
+                size={20}
+              />
+              {!collapsed && <span>{item.label}</span>}
+            </button>
+          );
+        })}
       </nav>
 
-      <div className="p-3 border-t border-gray-200">
+      <div className="p-3 border-t border-slate-100">
         <button
-          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-500 hover:bg-gray-50 hover:text-gray-700 transition-colors ${
+          onClick={onToggleCollapse}
+          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors ${
             collapsed ? 'justify-center' : ''
           }`}
         >
-          <span className="text-lg">🚪</span>
+          {collapsed ? (
+            <ChevronRight className="w-5 h-5" size={20} />
+          ) : (
+            <>
+              <ChevronLeft className="w-5 h-5" size={20} />
+              <span>Colapsar</span>
+            </>
+          )}
+        </button>
+
+        <button
+          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-red-600 hover:bg-red-50 transition-colors mt-1 ${
+            collapsed ? 'justify-center' : ''
+          }`}
+        >
+          <LogOut className="w-5 h-5" size={20} />
           {!collapsed && <span>Salir</span>}
         </button>
       </div>

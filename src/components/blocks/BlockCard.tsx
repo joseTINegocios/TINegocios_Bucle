@@ -3,14 +3,16 @@
 import { Block } from '@/types';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
+import { Calendar, Clock, Repeat, ArrowRight, Pencil } from 'lucide-react';
 
 interface BlockCardProps {
   block: Block;
   isSelected?: boolean;
   onClick?: () => void;
+  onEdit?: () => void;
 }
 
-export default function BlockCard({ block, isSelected = false, onClick }: BlockCardProps) {
+export default function BlockCard({ block, isSelected = false, onClick, onEdit }: BlockCardProps) {
   const { data, schedule } = block;
 
   const getScheduleLabel = () => {
@@ -18,20 +20,20 @@ export default function BlockCard({ block, isSelected = false, onClick }: BlockC
     switch (schedule.type) {
       case 'fixed':
         return schedule.date
-          ? new Date(schedule.date).toLocaleDateString('es-ES')
+          ? { icon: Calendar, text: new Date(schedule.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) }
           : schedule.time
-          ? `A las ${schedule.time}`
-          : 'Fija';
+          ? { icon: Clock, text: `A las ${schedule.time}` }
+          : { icon: Calendar, text: 'Fecha fija' };
       case 'interval':
         return schedule.intervalHours
-          ? `Cada ${schedule.intervalHours}h`
-          : 'Intervalo';
+          ? { icon: Repeat, text: `Cada ${schedule.intervalHours}h` }
+          : { icon: Repeat, text: 'Intervalo' };
       case 'weekly':
         return schedule.daysOfWeek?.length
-          ? `Cada ${schedule.daysOfWeek.join(', ')}`
-          : 'Semanal';
+          ? { icon: Repeat, text: `Cada ${schedule.daysOfWeek.join(', ')}` }
+          : { icon: Repeat, text: 'Semanal' };
       default:
-        return schedule.type;
+        return { icon: Clock, text: schedule.type };
     }
   };
 
@@ -42,41 +44,74 @@ export default function BlockCard({ block, isSelected = false, onClick }: BlockC
     workflow: 'Flujo',
   };
 
+  const typeColors: Record<string, { bg: string; text: string; border: string }> = {
+    task: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
+    reminder: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
+    payment: { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
+    workflow: { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
+  };
+
+  const scheduleInfo = getScheduleLabel();
+  const currentTypeColors = typeColors[block.type] || typeColors.task;
+
   return (
-    <button
+    <div
       onClick={onClick}
-      className={`w-full text-left p-4 rounded-xl border transition-all duration-200 ${
+      className={`w-full text-left p-5 rounded-2xl border-2 transition-all duration-200 cursor-pointer ${
         isSelected
-          ? 'border-indigo-300 bg-indigo-50 shadow-md'
-          : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
+          ? 'border-indigo-400 bg-indigo-50/50 shadow-lg shadow-indigo-100'
+          : 'border-slate-100 bg-white hover:border-slate-200 hover:shadow-md shadow-card-hover'
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <h4 className="font-medium text-gray-900 truncate">{(data.title as string) || ''}</h4>
+          <h4 className="font-semibold text-slate-800 truncate text-base">{(data.title as string) || ''}</h4>
           {data.description !== undefined && (
-            <p className="text-sm text-gray-500 mt-1 line-clamp-2">{(data.description as string) || ''}</p>
+            <p className="text-sm text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">{(data.description as string) || ''}</p>
           )}
         </div>
-        <StatusBadge status={(data.status as 'pending' | 'done' | 'missed' | 'active')} />
+        <div className="flex items-center gap-2 pt-0.5">
+          {onEdit && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit();
+              }}
+              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
+          )}
+          <StatusBadge status={(data.status as 'pending' | 'done' | 'missed' | 'active')} size="sm" />
+        </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2 text-xs text-gray-500">
-          <span className="px-2 py-1 bg-gray-100 rounded">{typeLabels[block.type] || block.type}</span>
-          {schedule && (
-            <span className="text-indigo-600 font-medium">
-              {getScheduleLabel()}
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className={`px-2.5 py-1 text-xs font-semibold rounded-lg ${currentTypeColors.bg} ${currentTypeColors.text} border ${currentTypeColors.border}`}>
+            {typeLabels[block.type] || block.type}
+          </span>
+          {scheduleInfo && (
+            <span className="flex items-center gap-1.5 text-xs text-indigo-600 font-medium bg-indigo-50 px-2 py-1 rounded-lg">
+              <scheduleInfo.icon className="w-3.5 h-3.5" size={14} />
+              {scheduleInfo.text}
             </span>
           )}
         </div>
+        <ArrowRight className={`w-4 h-4 text-slate-400 transition-transform ${isSelected ? 'translate-x-1 text-indigo-500' : ''}`} />
       </div>
 
       {(data.status as string) === 'pending' && (
-        <div className="mt-3">
-          <ProgressIndicator value={0} size="sm" />
+        <div className="mt-4">
+          <ProgressIndicator value={0} size="sm" color="indigo" />
         </div>
       )}
-    </button>
+
+      {block.type === 'workflow' && block.data.status === 'done' && (
+        <div className="mt-4">
+          <ProgressIndicator value={100} size="sm" color="emerald" showLabel />
+        </div>
+      )}
+    </div>
   );
 }
