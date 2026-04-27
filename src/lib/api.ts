@@ -42,7 +42,13 @@ async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> 
     ...options,
   });
   if (!res.ok) throw new Error(`API Error: ${res.status}`);
-  return res.json();
+  const text = await res.text();
+  if (!text || res.status === 204) return undefined as T;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined as T;
+  }
 }
 
 export const api = {
@@ -53,7 +59,10 @@ export const api = {
       fetchApi<ApiCategory>('/categories', { method: 'POST', body: JSON.stringify(data) }),
     update: (id: string, data: Partial<{ name: string; icon: string }>) =>
       fetchApi<ApiCategory>(`/categories/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-    delete: (id: string) => fetchApi<void>(`/categories/${id}`, { method: 'DELETE' }),
+    delete: async (id: string) => {
+      const res = await fetch(`${API_URL}/categories/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`API Error: ${res.status}`);
+    },
   },
   entities: {
     getAll: () => fetchApi<ApiEntity[]>('/entities'),
@@ -65,7 +74,10 @@ export const api = {
       fetchApi<ApiEntity>(`/entities/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
     updateMeta: (id: string, meta: Record<string, unknown>) =>
       fetchApi<ApiEntity>(`/entities/${id}/meta`, { method: 'PATCH', body: JSON.stringify({ meta }) }),
-    delete: (id: string) => fetchApi<void>(`/entities/${id}`, { method: 'DELETE' }),
+    delete: async (id: string) => {
+      const res = await fetch(`${API_URL}/entities/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`API Error: ${res.status}`);
+    },
   },
   blocks: {
     getAll: () => fetchApi<ApiBlock[]>('/blocks'),
@@ -74,7 +86,10 @@ export const api = {
       fetchApi<ApiBlock>('/blocks', { method: 'POST', body: JSON.stringify(data) }),
     update: (id: string, data: Partial<{ type?: string; data?: Record<string, unknown>; schedule?: Record<string, unknown> | null; parentBlockId?: string | null }>) =>
       fetchApi<ApiBlock>(`/blocks/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-    delete: (id: string) => fetchApi<void>(`/blocks/${id}`, { method: 'DELETE' }),
+    delete: async (id: string) => {
+      const res = await fetch(`${API_URL}/blocks/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`API Error: ${res.status}`);
+    },
   },
   history: {
     getAll: () => fetchApi<ApiHistory[]>('/history'),
@@ -83,7 +98,10 @@ export const api = {
       fetchApi<ApiHistory>('/history', { method: 'POST', body: JSON.stringify(data) }),
     update: (id: string, data: Partial<{ status: string; note?: Record<string, unknown> }>) =>
       fetchApi<ApiHistory>(`/history/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-    delete: (id: string) => fetchApi<void>(`/history/${id}`, { method: 'DELETE' }),
+    delete: async (id: string) => {
+      const res = await fetch(`${API_URL}/history/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error(`API Error: ${res.status}`);
+    },
   },
 };
 

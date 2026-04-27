@@ -51,6 +51,14 @@ export default function Dashboard() {
       try {
         const updated = await api.entities.get(selectedEntity.id);
         const transformed = transformEntity(updated);
+        
+        if (selectedBlock) {
+          const updatedBlock = transformed.blocks.find(b => b.id === selectedBlock.id);
+          if (updatedBlock) {
+            setSelectedBlock(updatedBlock);
+          }
+        }
+        
         setSelectedEntity(transformed);
         setEntities(prev => prev.map(e => e.id === transformed.id ? transformed : e));
       } catch (e) {
@@ -122,8 +130,13 @@ export default function Dashboard() {
               }
             }}
             onBlockCreated={refreshEntity}
-            onBlockUpdated={() => refreshEntity()}
-            onBlockDeleted={() => refreshEntity()}
+            onBlockUpdated={refreshEntity}
+            onBlockDeleted={() => {
+              if (selectedBlock) {
+                setSelectedBlock(null);
+              }
+              refreshEntity();
+            }}
             onCategoryCreated={(category) => {
               setCategories(prev => [...prev, category]);
             }}

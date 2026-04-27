@@ -22,9 +22,9 @@ export default function ProgressIndicator({
   };
 
   const colorClasses = {
-    indigo: 'bg-indigo-600',
-    emerald: 'bg-emerald-500',
-    amber: 'bg-amber-500',
+    indigo: percentage > 0 ? 'bg-indigo-600' : 'bg-indigo-200',
+    emerald: percentage > 0 ? 'bg-emerald-500' : 'bg-emerald-200',
+    amber: percentage > 0 ? 'bg-amber-500' : 'bg-amber-200',
   };
 
   return (
@@ -32,7 +32,7 @@ export default function ProgressIndicator({
       <div className={`w-full bg-slate-100 rounded-full overflow-hidden ${sizeClasses[size]}`}>
         <div
           className={`${colorClasses[color]} rounded-full transition-all duration-500 ease-out`}
-          style={{ width: `${percentage}%` }}
+          style={{ width: `${percentage}%`, minWidth: percentage > 0 ? `${percentage}%` : '4px' }}
         />
       </div>
       {showLabel && (

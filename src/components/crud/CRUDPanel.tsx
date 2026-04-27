@@ -245,7 +245,6 @@ export default function CRUDPanel({
           onDelete={editingBlock ? async () => {
             try {
               const blockId = editingBlock.id;
-              console.log('Deleting block with id:', blockId, 'raw value:', JSON.stringify(blockId));
               if (!blockId || blockId === '') {
                 showMessage('error', 'ID de bloque inválida');
                 return;
@@ -492,7 +491,12 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
   const [blockType, setBlockType] = useState(block?.type || 'task');
   const [title, setTitle] = useState(block?.data?.title as string || '');
   const [description, setDescription] = useState(block?.data?.description as string || '');
-  const [extraData, setExtraData] = useState<Record<string, string>>(block?.data || {});
+  const [extraData, setExtraData] = useState<Record<string, string>>(() => {
+    if (!block?.data) return {};
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { status: _s, ...rest } = block.data || {};
+    return rest as Record<string, string>;
+  });
   const [newDataKey, setNewDataKey] = useState('');
   const [newDataValue, setNewDataValue] = useState('');
 
@@ -579,7 +583,6 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
 
       if (isEditing && block) {
         const blockId = block.id;
-        console.log('Updating workflow block with id:', blockId);
         const updated = await api.blocks.update(blockId, {
           type: 'workflow',
           data: {
@@ -632,14 +635,21 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
 
       if (isEditing && block) {
         const blockId = block.id;
-        console.log('Updating block with id:', blockId, 'raw:', JSON.stringify(blockId));
+        
+        const finalBlockData = {
+          title: title.trim(),
+          description: description.trim(),
+          status: block?.data?.status || 'pending',
+          ...extraData,
+        };
+        
         if (!blockId || blockId === '') {
           showMessage('error', 'ID de bloque inválida');
           return;
         }
         const updated = await api.blocks.update(blockId, {
           type: blockType,
-          data: blockData,
+          data: finalBlockData,
           schedule: buildSchedule(),
         });
         onSubmit?.(transformBlock(updated));
