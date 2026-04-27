@@ -66,10 +66,8 @@ export default function Dashboard() {
     }
   };
 
-const pendingBlocks = selectedEntity?.blocks?.filter(b => (b.data?.status as string) === 'pending' || !b.data?.status) || [];
+  const pendingBlocks = selectedEntity?.blocks?.filter(b => (b.data?.status as string) === 'pending' || !b.data?.status) || [];
   const doneBlocks = selectedEntity?.blocks?.filter(b => (b.data?.status as string) === 'done') || [];
-  
-  console.log('pendingBlocks computed:', pendingBlocks.map(b => ({id: b.id, type: b.type, status: b.data?.status})));
   
   const { progress, visiblePendingBlocks, visibleDoneBlocks } = useMemo(() => {
     const blocks = selectedEntity?.blocks || [];
@@ -109,7 +107,6 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => (b.data?.status as str
             entities={entities}
             selectedEntityId={selectedEntity?.id}
             onSelect={(entity) => {
-              console.log('onSelect entity:', entity);
               setSelectedEntity(entity);
               setSelectedBlock(null);
             }}

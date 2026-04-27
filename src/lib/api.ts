@@ -37,7 +37,6 @@ export interface ApiHistory {
 }
 
 async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<T> {
-  console.log('fetchApi:', endpoint, options);
   const res = await fetch(`${API_URL}${endpoint}`, {
     headers: { 'Content-Type': 'application/json' },
     ...options,

@@ -337,11 +337,8 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
   const blockTypes = ['task', 'reminder', 'payment', 'workflow'];
 
   const addExtraData = () => {
-    console.log('addExtraData CLICK - newDataKey:', newDataKey, 'newDataValue:', newDataValue);
-    console.log('extraData BEFORE:', JSON.stringify(extraData));
     if (newDataKey && newDataValue) {
       const newData = { ...extraData, [newDataKey]: newDataValue };
-      console.log('extraData AFTER:', JSON.stringify(newData));
       setExtraData(newData);
       setNewDataKey('');
       setNewDataValue('');
@@ -431,9 +428,6 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
         status: 'pending',
         ...extraData,
       };
-      console.log('Creating block with data:', blockData);
-      console.log('ExtraData object:', extraData);
-      console.log('EntityId:', entityId, 'Entity.id:', entity.id);
       await api.blocks.create({
         entityId: entity.id,
         type: blockType,
@@ -443,9 +437,6 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
       onSubmit?.();
     }
   };
-
-  // Add debug logging for extraData
-  console.log('extraData:', extraData);
 
   return (
     <div className="p-2 bg-white border border-gray-300 rounded text-sm">
@@ -611,9 +602,9 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
           <div className="mb-2 p-2 bg-gray-50 rounded">
             <p className="text-xs font-medium text-gray-600 mb-1">Agregar campo extra:</p>
             <div className="flex gap-1">
-              <input type="text" value={newDataKey} onChange={(e) => { console.log('Key input:', e.target.value); setNewDataKey(e.target.value); }} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="clave" />
-              <input type="text" value={newDataValue} onChange={(e) => { console.log('Value input:', e.target.value); setNewDataValue(e.target.value); }} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="valor" />
-              <button type="button" onClick={() => { console.log('BUTTON CLICKED'); addExtraData(); }} className="px-2 py-0.5 bg-green-600 text-white rounded text-xs">+</button>
+              <input type="text" value={newDataKey} onChange={(e) => setNewDataKey(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="clave" />
+              <input type="text" value={newDataValue} onChange={(e) => setNewDataValue(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="valor" />
+              <button type="button" onClick={addExtraData} className="px-2 py-0.5 bg-green-600 text-white rounded text-xs">+</button>
             </div>
           </div>
         </>
