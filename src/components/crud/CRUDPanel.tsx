@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Category, Entity, Block } from '@/types';
-import { createCategory, createEntity, createBlock } from '@/data/mock-data';
+import { api, transformBlock } from '@/lib/api';
 
 interface CRUDPanelProps {
   categories: Category[];
@@ -21,9 +21,11 @@ export default function CRUDPanel({
 }: CRUDPanelProps) {
   const [activeTab, setActiveTab] = useState<'category' | 'entity' | 'block' | null>(null);
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
-  
+  const [localCategories, setLocalCategories] = useState<Category[]>(categories);
+
   useEffect(() => {
-  }, [selectedEntity]);
+    setLocalCategories(categories);
+  }, [categories]);
 
   const showMessage = (type: 'success' | 'error', text: string) => {
     setMessage({ type, text });
@@ -85,10 +87,12 @@ export default function CRUDPanel({
       {activeTab === 'category' && (
         <CategoryForm 
           onClose={closePanel}
-          onSubmit={(data) => {
+          onSubmit={async (data) => {
             try {
-              const cat = createCategory(data);
-              showMessage('success', `✓ "${cat.name}" creada`);
+              const created = await api.categories.create(data);
+              const new_cat = { id: created._id, name: created.name, icon: created.icon };
+              setLocalCategories([...localCategories, new_cat]);
+              showMessage('success', `✓ "${created.name}" creada`);
               closePanel();
             } catch (e) {
               showMessage('error', (e as Error).message);
@@ -99,12 +103,21 @@ export default function CRUDPanel({
 
       {activeTab === 'entity' && (
         <EntityForm 
-          categories={categories}
+          categories={localCategories}
           onClose={closePanel}
-          onSubmit={(data) => {
+          onSubmit={async (data) => {
             try {
-              const entity = createEntity(data);
-              showMessage('success', `✓ "${entity.name}" creada`);
+              const created = await api.entities.create(data);
+              const entity = {
+                id: created._id,
+                categoryId: created.categoryId,
+                name: created.name,
+                description: created.description,
+                type: created.type,
+                meta: created.meta,
+                blocks: [],
+              };
+              showMessage('success', `✓ "${created.name}" creada`);
               onEntityCreated?.(entity);
               closePanel();
             } catch (e) {
@@ -118,7 +131,7 @@ export default function CRUDPanel({
         <BlockForm 
           entity={selectedEntity}
           onClose={closePanel}
-          onSubmit={() => {
+          onSubmit={async () => {
             showMessage('success', '✓ Bloque creado');
             closePanel();
           }}
@@ -295,7 +308,7 @@ function EntityForm({ categories, onClose, onSubmit }: EntityFormProps) {
 interface BlockFormProps {
   entity: Entity;
   onClose?: () => void;
-  onSubmit: (data: Array<{ type: string; data: Record<string, unknown>; schedule?: import('@/types').Schedule | null; parentBlockId?: string | null }>) => void;
+  onSubmit: () => void;
 }
 
 function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
@@ -324,8 +337,12 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
   const blockTypes = ['task', 'reminder', 'payment', 'workflow'];
 
   const addExtraData = () => {
+    console.log('addExtraData CLICK - newDataKey:', newDataKey, 'newDataValue:', newDataValue);
+    console.log('extraData BEFORE:', JSON.stringify(extraData));
     if (newDataKey && newDataValue) {
-      setExtraData({ ...extraData, [newDataKey]: newDataValue });
+      const newData = { ...extraData, [newDataKey]: newDataValue };
+      console.log('extraData AFTER:', JSON.stringify(newData));
+      setExtraData(newData);
       setNewDataKey('');
       setNewDataValue('');
     }
@@ -370,13 +387,15 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
     };
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!title.trim()) return;
+
+    const entityId = entity.id;
 
     if (blockType === 'workflow') {
       if (workflowSteps.some(s => !s.title.trim())) return;
       
-      const workflowBlock = createBlock({
+      const workflowBlock = await api.blocks.create({
         entityId,
         type: 'workflow',
         data: {
@@ -390,10 +409,10 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
 
       if (!workflowBlock) return;
       
-      onBlockCreated?.(workflowBlock);
+      onSubmit?.();
 
-      workflowSteps.forEach((step) => {
-        const stepBlock = createBlock({
+      for (const step of workflowSteps) {
+        await api.blocks.create({
           entityId,
           type: 'step',
           data: {
@@ -402,32 +421,31 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
             status: 'pending',
           },
           schedule: buildSchedule(),
-          parentBlockId: workflowBlock.id,
+          parentBlockId: workflowBlock._id,
         });
-        if (stepBlock) {
-          onBlockCreated?.(stepBlock);
-        }
-      });
-
-      onSubmit([]);
+      }
     } else {
-      const block = createBlock({
-        entityId,
+      const blockData = {
+        title: title.trim(),
+        description: description.trim(),
+        status: 'pending',
+        ...extraData,
+      };
+      console.log('Creating block with data:', blockData);
+      console.log('ExtraData object:', extraData);
+      console.log('EntityId:', entityId, 'Entity.id:', entity.id);
+      await api.blocks.create({
+        entityId: entity.id,
         type: blockType,
-        data: {
-          title: title.trim(),
-          description: description.trim(),
-          status: 'pending',
-          ...extraData,
-        },
+        data: blockData,
         schedule: buildSchedule(),
       });
-      if (block) {
-        onBlockCreated?.(block);
-      }
-      onSubmit([]);
+      onSubmit?.();
     }
   };
+
+  // Add debug logging for extraData
+  console.log('extraData:', extraData);
 
   return (
     <div className="p-2 bg-white border border-gray-300 rounded text-sm">
@@ -593,19 +611,18 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
           <div className="mb-2 p-2 bg-gray-50 rounded">
             <p className="text-xs font-medium text-gray-600 mb-1">Agregar campo extra:</p>
             <div className="flex gap-1">
-              <input type="text" value={newDataKey} onChange={(e) => setNewDataKey(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="clave" />
-              <input type="text" value={newDataValue} onChange={(e) => setNewDataValue(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="valor" />
-              <button type="button" onClick={addExtraData} className="px-2 py-0.5 bg-green-600 text-white rounded text-xs">+</button>
+              <input type="text" value={newDataKey} onChange={(e) => { console.log('Key input:', e.target.value); setNewDataKey(e.target.value); }} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="clave" />
+              <input type="text" value={newDataValue} onChange={(e) => { console.log('Value input:', e.target.value); setNewDataValue(e.target.value); }} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="valor" />
+              <button type="button" onClick={() => { console.log('BUTTON CLICKED'); addExtraData(); }} className="px-2 py-0.5 bg-green-600 text-white rounded text-xs">+</button>
             </div>
           </div>
         </>
       )}
 
       <div className="flex gap-1">
-        <button onClick={handleSubmit} disabled={blockType === 'workflow' ? workflowSteps.some(s => !s.title.trim()) : !title.trim()} className="flex-1 py-1 bg-orange-600 text-white rounded text-xs font-bold hover:bg-orange-700 disabled:opacity-50">Crear flujo</button>
+        <button onClick={handleSubmit} disabled={blockType === 'workflow' ? workflowSteps.some(s => !s.title.trim()) : !title.trim()} className="flex-1 py-1 bg-orange-600 text-white rounded text-xs font-bold hover:bg-orange-700 disabled:opacity-50">Crear bloque</button>
         {onClose && <button onClick={onClose} className="px-3 py-1 bg-gray-200 text-gray-700 rounded text-xs">✕</button>}
       </div>
     </div>
   );
 }
-

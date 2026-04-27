@@ -1,12 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Entity, Block } from '@/types';
-import { categories as allCategories, mockEntities, mockHistory } from '@/data/mock-data';
+import { api, transformCategory, transformEntity } from '@/lib/api';
 import Sidebar from '@/components/sidebar/Sidebar';
 import EntitySelector from '@/components/entities/EntitySelector';
 import EntityHeader from '@/components/entities/EntityHeader';
+import BlockCard from '@/components/blocks/BlockCard';
+import StatusBadge from '@/components/ui/StatusBadge';
 import BlockDetailPanel from '@/components/blocks/BlockDetailPanel';
+import ProgressIndicator from '@/components/ui/ProgressIndicator';
 import CRUDPanel from '@/components/crud/CRUDPanel';
 
 const typeColors: Record<string, string> = {
@@ -17,49 +20,100 @@ const typeColors: Record<string, string> = {
 };
 
 export default function Dashboard() {
-  const [categories] = useState(allCategories);
-  const [entities, setEntities] = useState<Entity[]>(mockEntities);
-  const [selectedEntity, setSelectedEntity] = useState<Entity | null>(mockEntities[0] || null);
+  const [categories, setCategories] = useState<{ id: string; name: string; icon: string }[]>([]);
+  const [entities, setEntities] = useState<Entity[]>([]);
+  const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
   const [selectedBlock, setSelectedBlock] = useState<Block | null>(null);
-  const [history] = useState(mockHistory);
+  const [history, setHistory] = useState<{ id: string; entityId: string; blockId: string; date: Date; status: 'done' | 'missed' }[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const [cats, ents, hist] = await Promise.all([
+          api.categories.getAll(),
+          api.entities.getAll(),
+          api.history.getAll(),
+        ]);
+        setCategories(cats.map(transformCategory));
+        setEntities(ents.map(transformEntity));
+        setHistory(hist.map(h => ({ id: h._id, entityId: h.entityId, blockId: h.blockId, date: new Date(h.date), status: h.status })));
+      } catch (e) {
+        console.error('Failed to load data:', e);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, []);
 
   const handleEntityCreated = (entity: Entity) => {
-    setEntities([...mockEntities]);
+    setEntities([...entities, entity]);
     setSelectedEntity(entity);
     setSelectedBlock(null);
   };
 
-  const handleBlockCreated = (block: Block) => {
+  const handleBlockCreated = async () => {
     if (selectedEntity) {
-      const updatedEntity = mockEntities.find(e => e.id === selectedEntity.id);
-      if (updatedEntity) {
-        setSelectedEntity({ ...updatedEntity });
+      try {
+        const updated = await api.entities.get(selectedEntity.id);
+        const transformed = transformEntity(updated);
+        setSelectedEntity(transformed);
+        setEntities(prev => prev.map(e => e.id === transformed.id ? transformed : e));
+      } catch (e) {
+        console.error('Failed to refresh entity:', e);
       }
     }
   };
 
-  const handleBlockSelect = (block: Block) => {
-    setSelectedBlock(block.id === selectedBlock?.id ? null : block);
-  };
+const pendingBlocks = selectedEntity?.blocks?.filter(b => (b.data?.status as string) === 'pending' || !b.data?.status) || [];
+  const doneBlocks = selectedEntity?.blocks?.filter(b => (b.data?.status as string) === 'done') || [];
+  
+  console.log('pendingBlocks computed:', pendingBlocks.map(b => ({id: b.id, type: b.type, status: b.data?.status})));
+  
+  const { progress, visiblePendingBlocks, visibleDoneBlocks } = useMemo(() => {
+    const blocks = selectedEntity?.blocks || [];
+    
+    const allPending = blocks.filter(b => (b.data?.status as string) === 'pending' || !b.data?.status || b.data?.status === undefined);
+    const allDone = blocks.filter(b => (b.data?.status as string) === 'done');
+    
+    const visPending = allPending.filter(b => b.type !== 'workflow');
+    const visDone = allDone.filter(b => b.type !== 'workflow');
+    const prog = blocks.filter(b => b.type !== 'step').length > 0 
+      ? Math.round(allDone.length / blocks.filter(b => b.type !== 'step').length * 100) 
+      : 0;
+    
+    return { 
+      progress: isNaN(prog) ? 0 : prog,
+      visiblePendingBlocks: visPending,
+      visibleDoneBlocks: visDone
+    };
+  }, [selectedEntity]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen bg-gray-50">
+        <div className="text-gray-500">Cargando...</div>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-screen bg-gray-50">
       <Sidebar />
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="bg-white border-b border-gray-300 px-6 py-4">
+        <div className="bg-white border-b border-gray-200 px-6 py-4">
           <EntitySelector
             categories={categories}
             entities={entities}
             selectedEntityId={selectedEntity?.id}
             onSelect={(entity) => {
+              console.log('onSelect entity:', entity);
               setSelectedEntity(entity);
               setSelectedBlock(null);
             }}
           />
-        </div>
-
-        <div className="bg-yellow-50 border-b-4 border-yellow-500 px-6 py-3">
           <CRUDPanel
             categories={categories}
             entities={entities}
@@ -70,56 +124,99 @@ export default function Dashboard() {
         </div>
 
         <div className="flex-1 flex overflow-hidden">
-          <div className="flex-1 overflow-y-auto p-6">
+          <div className={`flex-1 overflow-y-auto ${selectedBlock ? 'mr-96' : ''}`}>
             {selectedEntity ? (
-              <>
+              <div className="p-6 space-y-6">
                 <EntityHeader entity={selectedEntity} />
 
-                <div className="bg-white rounded-xl border-2 border-gray-300 p-4 mt-4">
-                  <h2 className="text-lg font-bold text-gray-800 mb-4">Todos los Bloques</h2>
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    {selectedEntity?.blocks
-                      .filter((block) => block.type !== 'step')
-                      .map((block) => (
-                      <div
-                        key={block.id}
-                        className={`p-4 rounded-xl border-2 transition-all cursor-pointer ${
-                          selectedBlock?.id === block.id
-                            ? 'border-indigo-500 bg-indigo-50 shadow'
-                            : 'border-gray-300 bg-white hover:border-indigo-300 hover:shadow'
-                        }`}
-                        onClick={() => handleBlockSelect(block)}
-                      >
-                        <div className="flex items-start justify-between">
-                          <h4 className="font-bold text-gray-900">{(block.data.title as string) || 'Sin título'}</h4>
-                          <span className={`px-2 py-0.5 text-xs font-bold rounded ${typeColors[block.type] || 'bg-gray-200 text-gray-800'}`}>
-                            {block.type.toUpperCase()}
-                          </span>
-                        </div>
-                        {block.data.description !== undefined ? (
-                          <p className="text-sm text-gray-600 mt-2">
-                            {(block.data.description as string) || ''}
-                          </p>
-                        ) : null}
-                      </div>
-                    ))}
+                <div className="bg-white rounded-xl border border-gray-200 p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-semibold text-gray-800">Progreso</h3>
+                    <span className="text-sm text-gray-500">{progress}%</span>
+                  </div>
+                  <ProgressIndicator value={progress} size="lg" showLabel />
+                </div>
+
+                {pendingBlocks.length > 0 && (
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Tareas Activas ({pendingBlocks.length})</h3>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+                      {visiblePendingBlocks.map((block) => (
+                        <BlockCard
+                          key={block.id}
+                          block={block}
+                          isSelected={selectedBlock?.id === block.id}
+                          onClick={() => setSelectedBlock(block.id === selectedBlock?.id ? null : block)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {doneBlocks.length > 0 && (
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Completados ({doneBlocks.length})</h3>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+                      {visibleDoneBlocks.map((block) => (
+                        <BlockCard
+                          key={block.id}
+                          block={block}
+                          isSelected={selectedBlock?.id === block.id}
+                          onClick={() => setSelectedBlock(block.id === selectedBlock?.id ? null : block)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Historial</h3>
+                  <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                    {history
+                      .filter(h => h.entityId === selectedEntity.id)
+                      .map((h) => {
+                        const block = selectedEntity.blocks.find(b => b.id === h.blockId);
+                        return (
+                          <div
+                            key={h.id}
+                            className="flex items-center justify-between p-4 border-b border-gray-100 last:border-b-0 hover:bg-gray-50"
+                          >
+                            <div className="flex items-center gap-3">
+                              <span className="w-2 h-2 rounded-full bg-indigo-600" />
+                              <div>
+                                <p className="text-sm font-medium text-gray-800">
+                                  {(block?.data.title as string) || 'Bloque desconocido'}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  {new Date(h.date).toLocaleString()}
+                                </p>
+                              </div>
+                            </div>
+                            <StatusBadge status={h.status} />
+                          </div>
+                        );
+                      })}
+                    {history.filter(h => h.entityId === selectedEntity.id).length === 0 && (
+                      <div className="p-4 text-sm text-gray-400 text-center">Sin historial</div>
+                    )}
                   </div>
                 </div>
-              </>
+              </div>
             ) : (
-              <div className="flex items-center justify-center h-full text-gray-500">
+              <div className="flex items-center justify-center h-full text-gray-400">
                 <div className="text-center">
                   <span className="text-6xl">📁</span>
-                  <p className="mt-4 text-lg font-bold">Selecciona una entidad</p>
+                  <p className="mt-4 text-lg">Selecciona una entidad para comenzar</p>
                 </div>
               </div>
             )}
           </div>
 
           {selectedBlock && (
-            <div className="w-96 border-l-4 border-gray-300 bg-white">
+            <div className="w-96 border-l border-gray-200 fixed right-0 top-0 bottom-0">
               <BlockDetailPanel
                 block={selectedBlock}
+                allBlocks={selectedEntity?.blocks || []}
                 history={history}
                 onMarkDone={(block) => console.log('Mark done:', block.id)}
                 onClose={() => setSelectedBlock(null)}

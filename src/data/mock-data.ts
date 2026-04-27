@@ -1,164 +1,135 @@
 import { Entity, Category, Block, History, Schedule, ScheduleType, BlockTreeNode } from '@/types';
+import { api, transformCategory, transformEntity, transformBlock } from '@/lib/api';
 
-export const categories: Category[] = [
-  { id: 'cat-1', name: 'Viajes', icon: '✈️' },
-  { id: 'cat-2', name: 'Medicamentos', icon: '💊' },
-  { id: 'cat-3', name: 'Finanzas', icon: '💰' },
-  { id: 'cat-4', name: 'Hogar', icon: '🏠' },
-  { id: 'cat-5', name: 'Negocios', icon: '🏪' },
-];
-
-export const mockEntities: Entity[] = [
-  {
-    id: 'ent-1',
-    categoryId: 'cat-1',
-    name: 'Viaje a Brasil',
-    description: 'Vacaciones familiares a Río de Janeiro',
-    type: 'trip',
-    meta: { destination: 'Río de Janeiro', date: '2026-06-15' },
-    blocks: [
-      { id: 'blk-1', entityId: 'ent-1', type: 'task', data: { title: 'Reservar vuelos', description: 'Buscar mejores precios', status: 'done' } },
-      { id: 'blk-2', entityId: 'ent-1', type: 'reminder', data: { title: 'Revisar pasaporte', status: 'pending' }, schedule: { type: 'fixed', date: new Date('2026-05-01') } },
-    ],
-  },
-  {
-    id: 'ent-5',
-    categoryId: 'cat-5',
-    name: 'Lanzamiento Producto',
-    description: 'Workflow de lanzamiento',
-    type: 'project',
-    meta: {},
-    blocks: [
-      { id: 'wf-root-1', entityId: 'ent-5', parentBlockId: null, type: 'workflow', data: { title: 'Empacar equipaje', status: 'pending' } },
-      { id: 'wf-child-1', entityId: 'ent-5', parentBlockId: 'wf-root-1', type: 'step', data: { title: 'Hacer maleta', status: 'pending' } },
-      { id: 'wf-child-2', entityId: 'ent-5', parentBlockId: 'wf-root-1', type: 'step', data: { title: 'Revisar documentos', status: 'pending' } },
-    ],
-  },
-  {
-    id: 'ent-2',
-    categoryId: 'cat-2',
-    name: 'Rutina de Ibuprofeno',
-    description: 'Horario de medicamentos',
-    type: 'medication',
-    meta: { dosage: '400mg', frequency: 'Cada 8 horas' },
-    blocks: [
-      { id: 'blk-3', entityId: 'ent-2', type: 'reminder', data: { title: 'Dosis matutina', status: 'done' }, schedule: { type: 'fixed', time: '08:00' } },
-    ],
-  },
-  {
-    id: 'ent-3',
-    categoryId: 'cat-3',
-    name: 'Presupuesto del hogar',
-    description: 'Gastos mensuales',
-    type: 'finance',
-    meta: { currency: 'CLP', limit: 1500000 },
-    blocks: [
-      { id: 'blk-4', entityId: 'ent-3', type: 'payment', data: { title: 'Cuenta de luz', amount: 45000, status: 'pending' } },
-    ],
-  },
-];
-
-export const mockHistory: History[] = [
-  { id: 'hist-1', entityId: 'ent-1', blockId: 'blk-1', date: new Date('2026-04-20'), status: 'done' },
-];
-
-let nextEntityId = mockEntities.length + 1;
-let nextBlockId = 10;
-
-function generateEntityId(): string {
-  return `ent-${nextEntityId++}`;
+export async function getCategories(): Promise<Category[]> {
+  const cats = await api.categories.getAll();
+  return cats.map(transformCategory);
 }
 
-function generateBlockId(): string {
-  return `blk-${nextBlockId++}`;
+export async function getEntities(): Promise<Entity[]> {
+  const ents = await api.entities.getAll();
+  return ents.map(transformEntity);
 }
 
-export interface CreateEntityInput {
+export async function getEntityById(entityId: string): Promise<Entity | null> {
+  try {
+    const ent = await api.entities.get(entityId);
+    return transformEntity(ent);
+  } catch {
+    return null;
+  }
+}
+
+export async function getEntitiesByCategory(categoryId: string): Promise<Entity[]> {
+  const ents = await api.entities.getByCategory(categoryId);
+  return ents.map(transformEntity);
+}
+
+export async function createEntityEntity(input: {
   categoryId: string;
   name: string;
   description: string;
   type?: string;
   meta?: Record<string, unknown>;
+}): Promise<Entity> {
+  const created = await api.entities.create(input);
+  return transformEntity(created);
 }
 
-export function createEntity(input: CreateEntityInput): Entity {
-  const entity: Entity = {
-    id: generateEntityId(),
-    categoryId: input.categoryId,
-    name: input.name,
-    description: input.description,
-    type: (input.type || 'generic') as Entity['type'],
-    meta: input.meta || {},
-    blocks: [],
-  };
-  
-  mockEntities.push(entity);
-  return entity;
+export async function updateEntityEntity(entityId: string, updates: Partial<Omit<Entity, 'id' | 'blocks'>>): Promise<Entity | null> {
+  try {
+    const updated = await api.entities.update(entityId, updates);
+    return transformEntity(updated);
+  } catch {
+    return null;
+  }
 }
 
-export function updateEntity(entityId: string, updates: Partial<Omit<Entity, 'id' | 'blocks'>>): Entity | null {
-  const entityIndex = mockEntities.findIndex((e) => e.id === entityId);
-  if (entityIndex === -1) return null;
-  
-  mockEntities[entityIndex] = { ...mockEntities[entityIndex], ...updates };
-  return mockEntities[entityIndex];
+export async function deleteEntityById(entityId: string): Promise<boolean> {
+  try {
+    await api.entities.delete(entityId);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export function deleteEntity(entityId: string): boolean {
-  const entityIndex = mockEntities.findIndex((e) => e.id === entityId);
-  if (entityIndex === -1) return false;
-  
-  mockEntities.splice(entityIndex, 1);
-  return true;
+export async function addEntityMeta(entityId: string, key: string, value: unknown): Promise<Entity | null> {
+  try {
+    const entity = await getEntityById(entityId);
+    if (!entity) return null;
+    const updated = await api.entities.updateMeta(entityId, { ...entity.meta, [key]: value });
+    return transformEntity(updated);
+  } catch {
+    return null;
+  }
 }
 
-export function getEntityById(entityId: string): Entity | null {
-  return mockEntities.find((e) => e.id === entityId) || null;
+export async function updateEntityMeta(entityId: string, meta: Record<string, unknown>): Promise<Entity | null> {
+  try {
+    const updated = await api.entities.updateMeta(entityId, meta);
+    return transformEntity(updated);
+  } catch {
+    return null;
+  }
 }
 
-export function getEntitiesByCategory(categoryId: string): Entity[] {
-  return mockEntities.filter((e) => e.categoryId === categoryId);
-}
-
-export function addEntityMeta(entityId: string, key: string, value: unknown): Entity | null {
-  const entity = getEntityById(entityId);
-  if (!entity) return null;
-  
-  entity.meta[key] = value;
-  return entity;
-}
-
-export function updateEntityMeta(entityId: string, meta: Record<string, unknown>): Entity | null {
-  const entity = getEntityById(entityId);
-  if (!entity) return null;
-  
-  entity.meta = { ...entity.meta, ...meta };
-  return entity;
-}
-
-export interface CreateBlockInput {
+export async function createBlockEntity(input: {
   entityId: string;
   type?: string;
   data?: Record<string, unknown>;
   schedule?: Schedule | null;
   parentBlockId?: string | null;
+}): Promise<Block | null> {
+  try {
+    const created = await api.blocks.create({
+      entityId: input.entityId,
+      type: input.type,
+      data: input.data,
+      schedule: input.schedule as any,
+      parentBlockId: input.parentBlockId,
+    });
+    return transformBlock(created);
+  } catch {
+    return null;
+  }
 }
 
-export function createBlock(input: CreateBlockInput): Block | null {
-  const entity = getEntityById(input.entityId);
-  if (!entity) return null;
-  
-  const block: Block = {
-    id: generateBlockId(),
-    entityId: input.entityId,
-    parentBlockId: input.parentBlockId ?? undefined,
-    type: (input.type || 'task') as Block['type'],
-    data: input.data || {},
-    schedule: input.schedule || null,
-  };
-  
-  entity.blocks.push(block);
-  return block;
+export async function updateBlockEntity(blockId: string, updates: Partial<Omit<Block, 'id' | 'entityId'>>): Promise<Block | null> {
+  try {
+    const updated = await api.blocks.update(blockId, updates as any);
+    return transformBlock(updated);
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteBlockById(blockId: string): Promise<boolean> {
+  try {
+    await api.blocks.delete(blockId);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function getBlockById(blockId: string): Promise<Block | null> {
+  try {
+    const block = await api.blocks.get(blockId);
+    return transformBlock(block);
+  } catch {
+    return null;
+  }
+}
+
+export async function addBlockData(blockId: string, key: string, value: unknown): Promise<Block | null> {
+  const block = await getBlockById(blockId);
+  if (!block) return null;
+  return updateBlockEntity(blockId, { data: { ...block.data, [key]: value } });
+}
+
+export async function updateBlockData(blockId: string, data: Record<string, unknown>): Promise<Block | null> {
+  return updateBlockEntity(blockId, { data });
 }
 
 export function buildBlockTree(blocks: Block[]): BlockTreeNode[] {
@@ -203,92 +174,53 @@ export function getWorkflowDescendants(blockId: string, allBlocks: Block[]): Blo
   return result;
 }
 
-export function updateBlock(blockId: string, updates: Partial<Omit<Block, 'id' | 'entityId'>>): Block | null {
-  for (const entity of mockEntities) {
-    const blockIndex = entity.blocks.findIndex((b) => b.id === blockId);
-    if (blockIndex !== -1) {
-      entity.blocks[blockIndex] = { ...entity.blocks[blockIndex], ...updates };
-      return entity.blocks[blockIndex];
-    }
-  }
-  return null;
-}
-
-export function deleteBlock(blockId: string): boolean {
-  for (const entity of mockEntities) {
-    const blockIndex = entity.blocks.findIndex((b) => b.id === blockId);
-    if (blockIndex !== -1) {
-      entity.blocks.splice(blockIndex, 1);
-      return true;
-    }
-  }
-  return false;
-}
-
-export function getBlockById(blockId: string): Block | null {
-  for (const entity of mockEntities) {
-    const block = entity.blocks.find((b) => b.id === blockId);
-    if (block) return block;
-  }
-  return null;
-}
-
-export function addBlockData(blockId: string, key: string, value: unknown): Block | null {
-  const block = getBlockById(blockId);
-  if (!block) return null;
-  
-  block.data[key] = value;
-  return block;
-}
-
-export function updateBlockData(blockId: string, data: Record<string, unknown>): Block | null {
-  const block = getBlockById(blockId);
-  if (!block) return null;
-  
-  block.data = { ...block.data, ...data };
-  return block;
-}
-
-let nextCategoryId = categories.length + 1;
-
-function generateCategoryId(): string {
-  return `cat-${nextCategoryId++}`;
-}
-
 export interface CreateCategoryInput {
   name: string;
   icon: string;
 }
 
-export function createCategory(input: CreateCategoryInput): Category {
-  const category: Category = {
-    id: generateCategoryId(),
-    name: input.name,
-    icon: input.icon,
-  };
-  
-  categories.push(category);
-  return category;
+export async function createCategoryEntity(input: CreateCategoryInput): Promise<Category> {
+  const created = await api.categories.create(input);
+  return { id: created._id, name: created.name, icon: created.icon };
 }
 
-export function updateCategory(categoryId: string, updates: Partial<Omit<Category, 'id'>>): Category | null {
-  const categoryIndex = categories.findIndex((c) => c.id === categoryId);
-  if (categoryIndex === -1) return null;
-  
-  categories[categoryIndex] = { ...categories[categoryIndex], ...updates };
-  return categories[categoryIndex];
+export async function updateCategoryEntity(categoryId: string, updates: Partial<Omit<Category, 'id'>>): Promise<Category | null> {
+  try {
+    const updated = await api.categories.update(categoryId, updates);
+    return { id: updated._id, name: updated.name, icon: updated.icon };
+  } catch {
+    return null;
+  }
 }
 
-export function deleteCategory(categoryId: string): boolean {
-  const categoryIndex = categories.findIndex((c) => c.id === categoryId);
-  if (categoryIndex === -1) return false;
-  
-  categories.splice(categoryIndex, 1);
-  return true;
+export async function deleteCategoryById(categoryId: string): Promise<boolean> {
+  try {
+    await api.categories.delete(categoryId);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export function getCategoryById(categoryId: string): Category | null {
-  return categories.find((c) => c.id === categoryId) || null;
+export async function getCategoryById(categoryId: string): Promise<Category | null> {
+  try {
+    const cat = await api.categories.get(categoryId);
+    return { id: cat._id, name: cat.name, icon: cat.icon };
+  } catch {
+    return null;
+  }
+}
+
+export async function getHistory(): Promise<History[]> {
+  const hist = await api.history.getAll();
+  return hist.map(h => ({
+    id: h._id,
+    entityId: h.entityId,
+    blockId: h.blockId,
+    date: new Date(h.date),
+    status: h.status,
+    note: h.note,
+  }));
 }
 
 export interface CreateScheduleInput {
@@ -299,7 +231,7 @@ export interface CreateScheduleInput {
   date?: Date;
 }
 
-export function createSchedule(input: CreateScheduleInput): Schedule {
+export function createScheduleEntity(input: CreateScheduleInput): Schedule {
   return {
     type: input.type,
     time: input.time,
@@ -309,6 +241,6 @@ export function createSchedule(input: CreateScheduleInput): Schedule {
   };
 }
 
-export function updateSchedule(schedule: Schedule, updates: Partial<CreateScheduleInput>): Schedule {
+export function updateScheduleEntity(schedule: Schedule, updates: Partial<CreateScheduleInput>): Schedule {
   return { ...schedule, ...updates };
 }
