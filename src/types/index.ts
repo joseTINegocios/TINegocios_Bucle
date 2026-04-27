@@ -14,9 +14,14 @@ export interface Schedule {
 export interface Block {
   id: string;
   entityId: string;
+  parentBlockId?: string | null;
   type: string;
   data: Record<string, unknown>;
   schedule?: Schedule | null;
+}
+
+export interface BlockTreeNode extends Block {
+  children: BlockTreeNode[];
 }
 
 export type EntityType = string;

@@ -21,17 +21,16 @@ export default function Dashboard() {
   const [history] = useState(mockHistory);
 
   const handleEntityCreated = (entity: Entity) => {
-    setEntities([...mockEntities]);
+    setEntities([...entities, entity]);
     setSelectedEntity(entity);
     setSelectedBlock(null);
   };
 
   const handleBlockCreated = (block: Block) => {
     if (selectedEntity) {
-      const updatedEntity = mockEntities.find(e => e.id === selectedEntity.id);
-      if (updatedEntity) {
-        setSelectedEntity({...updatedEntity});
-      }
+      const updatedEntity = { ...selectedEntity, blocks: [...selectedEntity.blocks, block] };
+      setSelectedEntity(updatedEntity);
+      setEntities(prev => prev.map(e => e.id === updatedEntity.id ? updatedEntity : e));
     }
   };
 
@@ -40,32 +39,22 @@ export default function Dashboard() {
   
   const { progress, visiblePendingBlocks, visibleDoneBlocks } = useMemo(() => {
     const blocks = selectedEntity?.blocks || [];
-    const referencedIds = new Set<string>();
     
-    blocks.forEach(b => {
-      const nextBlockId = b.data.nextBlockId as string | undefined;
-      if (nextBlockId) {
-        referencedIds.add(nextBlockId);
-      }
-    });
+    const allPending = blocks.filter(b => (b.data.status as string) === 'pending' && b.type !== 'step');
+    const allDone = blocks.filter(b => (b.data.status as string) === 'done' && b.type !== 'step');
     
-    const allPending = blocks.filter(b => (b.data.status as string) === 'pending');
-    const allDone = blocks.filter(b => (b.data.status as string) === 'done');
-    
-    const visPending = allPending.filter(b => 
-      b.type !== 'workflow' || !referencedIds.has(b.id)
-    );
-    const visDone = allDone.filter(b => 
-      b.type !== 'workflow' || !referencedIds.has(b.id)
-    );
-    const prog = Math.round((allDone.length / blocks.length) * 100);
+    const visPending = allPending.filter(b => b.type !== 'workflow');
+    const visDone = allDone.filter(b => b.type !== 'workflow');
+    const prog = blocks.filter(b => b.type !== 'step').length > 0 
+      ? Math.round(allDone.length / blocks.filter(b => b.type !== 'step').length * 100) 
+      : 0;
     
     return { 
       progress: isNaN(prog) ? 0 : prog,
       visiblePendingBlocks: visPending,
       visibleDoneBlocks: visDone
     };
-  }, [selectedEntity, entities]);
+  }, [selectedEntity]);
 
   return (
     <div className="flex h-screen bg-gray-50">

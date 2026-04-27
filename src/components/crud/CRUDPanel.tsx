@@ -118,22 +118,9 @@ export default function CRUDPanel({
         <BlockForm 
           entity={selectedEntity}
           onClose={closePanel}
-          onSubmit={(data) => {
-            try {
-              const block = createBlock({
-                entityId: selectedEntity.id,
-                type: data.type,
-                data: data.data,
-                schedule: data.schedule || null,
-              });
-              if (block) {
-                showMessage('success', '✓ Bloque creado');
-                onBlockCreated?.(block);
-                closePanel();
-              }
-            } catch (e) {
-              showMessage('error', (e as Error).message);
-            }
+          onSubmit={() => {
+            showMessage('success', '✓ Bloque creado');
+            closePanel();
           }}
         />
       )}
@@ -308,7 +295,7 @@ function EntityForm({ categories, onClose, onSubmit }: EntityFormProps) {
 interface BlockFormProps {
   entity: Entity;
   onClose?: () => void;
-  onSubmit: (data: { type: string; data: Record<string, unknown>; schedule?: import('@/types').Schedule | null }) => void;
+  onSubmit: (data: Array<{ type: string; data: Record<string, unknown>; schedule?: import('@/types').Schedule | null; parentBlockId?: string | null }>) => void;
 }
 
 function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
@@ -329,6 +316,10 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
   const [scheduleDays, setScheduleDays] = useState<string[]>([]);
   
   const [showSchedule, setShowSchedule] = useState(false);
+  const [showWorkflowSteps, setShowWorkflowSteps] = useState(false);
+  const [workflowSteps, setWorkflowSteps] = useState<{ title: string; description: string }[]>([
+    { title: '', description: '' }
+  ]);
 
   const blockTypes = ['task', 'reminder', 'payment', 'workflow'];
 
@@ -345,42 +336,97 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
     setExtraData(rest);
   };
 
+  const addWorkflowStep = () => {
+    setWorkflowSteps([...workflowSteps, { title: '', description: '' }]);
+  };
+
+  const removeWorkflowStep = (index: number) => {
+    setWorkflowSteps(workflowSteps.filter((_, i) => i !== index));
+  };
+
+  const updateWorkflowStep = (index: number, field: 'title' | 'description', value: string) => {
+    const updated = [...workflowSteps];
+    updated[index][field] = value;
+    setWorkflowSteps(updated);
+  };
+
+  const buildSchedule = () => {
+    if (!hasSchedule) return undefined;
+    return {
+      type: scheduleType,
+      date: scheduleType === 'fixed' && scheduleDate 
+        ? new Date(scheduleDate + (scheduleTime ? 'T' + scheduleTime : '')) 
+        : undefined,
+      time: scheduleType !== 'fixed' ? scheduleTime || undefined : undefined,
+      intervalHours: scheduleType === 'interval' && scheduleIntervalHours 
+        ? parseInt(scheduleIntervalHours) 
+        : undefined,
+      startDate: scheduleType === 'interval' && (scheduleStartDate || scheduleStartTime)
+        ? new Date((scheduleStartDate || new Date().toISOString().split('T')[0]) + (scheduleStartTime ? 'T' + scheduleStartTime : ''))
+        : undefined,
+      daysOfWeek: scheduleType === 'weekly' && scheduleDays.length > 0 
+        ? scheduleDays 
+        : undefined,
+    };
+  };
+
   const handleSubmit = () => {
     if (!title.trim()) return;
 
-    const data: Record<string, unknown> = {
-      title: title.trim(),
-      description: description.trim(),
-      status: 'pending',
-      ...extraData,
-    };
+    if (blockType === 'workflow') {
+      if (workflowSteps.some(s => !s.title.trim())) return;
+      
+      const workflowBlock = createBlock({
+        entityId,
+        type: 'workflow',
+        data: {
+          title: title.trim(),
+          description: description.trim(),
+          status: 'pending',
+        },
+        schedule: buildSchedule(),
+        parentBlockId: null,
+      });
 
-    let schedule: import('@/types').Schedule | undefined | null = undefined;
-    
-    if (hasSchedule) {
-      schedule = {
-        type: scheduleType,
-        date: scheduleType === 'fixed' && scheduleDate 
-          ? new Date(scheduleDate + (scheduleTime ? 'T' + scheduleTime : '')) 
-          : undefined,
-        time: scheduleType !== 'fixed' ? scheduleTime || undefined : undefined,
-        intervalHours: scheduleType === 'interval' && scheduleIntervalHours 
-          ? parseInt(scheduleIntervalHours) 
-          : undefined,
-        startDate: scheduleType === 'interval' && (scheduleStartDate || scheduleStartTime)
-          ? new Date((scheduleStartDate || new Date().toISOString().split('T')[0]) + (scheduleStartTime ? 'T' + scheduleStartTime : ''))
-          : undefined,
-        daysOfWeek: scheduleType === 'weekly' && scheduleDays.length > 0 
-          ? scheduleDays 
-          : undefined,
-      };
+      if (!workflowBlock) return;
+      
+      onBlockCreated?.(workflowBlock);
+
+      workflowSteps.forEach((step) => {
+        const stepBlock = createBlock({
+          entityId,
+          type: 'step',
+          data: {
+            title: step.title.trim(),
+            description: step.description.trim(),
+            status: 'pending',
+          },
+          schedule: buildSchedule(),
+          parentBlockId: workflowBlock.id,
+        });
+        if (stepBlock) {
+          onBlockCreated?.(stepBlock);
+        }
+      });
+
+      onSubmit([]);
+    } else {
+      const block = createBlock({
+        entityId,
+        type: blockType,
+        data: {
+          title: title.trim(),
+          description: description.trim(),
+          status: 'pending',
+          ...extraData,
+        },
+        schedule: buildSchedule(),
+      });
+      if (block) {
+        onBlockCreated?.(block);
+      }
+      onSubmit([]);
     }
-
-    onSubmit({
-      type: blockType,
-      data,
-      schedule,
-    });
   };
 
   return (
@@ -411,6 +457,49 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
         rows={2}
         placeholder="Descripción"
       />
+
+      {blockType === 'workflow' && (
+        <div className="mb-2 p-2 bg-purple-50 rounded">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-medium text-purple-700">Pasos del flujo</span>
+            <button type="button" onClick={addWorkflowStep} className="px-2 py-1 bg-purple-200 text-purple-700 rounded text-xs">+ Paso</button>
+          </div>
+          {workflowSteps.map((step, index) => {
+            const nextId = index < workflowSteps.length - 1 ? crypto.randomUUID() : null;
+            return (
+              <div key={index} className="mb-2 p-2 bg-white rounded border border-purple-200">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-xs font-bold text-purple-600">#{index + 1}</span>
+                  <span className="text-xs text-gray-400 truncate">{nextId ? nextId.slice(0, 8) : 'null'}</span>
+                  {index < workflowSteps.length - 1 && (
+                    <span className="text-xs text-gray-400 ml-auto">→</span>
+                  )}
+                  {index === workflowSteps.length - 1 && (
+                    <span className="text-xs text-gray-400 ml-auto">→ null</span>
+                  )}
+                  {workflowSteps.length > 1 && (
+                    <button type="button" onClick={() => removeWorkflowStep(index)} className="text-red-500 hover:text-red-700 text-xs">×</button>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  value={step.title}
+                  onChange={(e) => updateWorkflowStep(index, 'title', e.target.value)}
+                  className="w-full px-1 py-0.5 border border-gray-300 rounded text-xs mb-1"
+                  placeholder={`Título paso ${index + 1} *`}
+                />
+                <textarea
+                  value={step.description}
+                  onChange={(e) => updateWorkflowStep(index, 'description', e.target.value)}
+                  className="w-full px-1 py-0.5 border border-gray-300 rounded text-xs"
+                  rows={1}
+                  placeholder="Descripción (opcional)"
+                />
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <button
         type="button"
@@ -486,30 +575,34 @@ function BlockForm({ entity, onClose, onSubmit }: BlockFormProps) {
         </div>
       )}
 
-      {Object.keys(extraData).length > 0 && (
-        <div className="mb-2 p-2 bg-green-50 rounded">
-          <p className="text-xs font-medium text-green-700 mb-1">Campos extra:</p>
-          {Object.entries(extraData).map(([key, value]) => (
-            <div key={key} className="flex items-center gap-1 text-xs mb-1">
-              <span className="text-green-600 font-medium">{key}:</span>
-              <span className="text-green-800">{value}</span>
-              <button type="button" onClick={() => removeExtraData(key)} className="ml-auto text-red-500 hover:text-red-700">×</button>
+      {blockType !== 'workflow' && (
+        <>
+          {Object.keys(extraData).length > 0 && (
+            <div className="mb-2 p-2 bg-green-50 rounded">
+              <p className="text-xs font-medium text-green-700 mb-1">Campos extra:</p>
+              {Object.entries(extraData).map(([key, value]) => (
+                <div key={key} className="flex items-center gap-1 text-xs mb-1">
+                  <span className="text-green-600 font-medium">{key}:</span>
+                  <span className="text-green-800">{value}</span>
+                  <button type="button" onClick={() => removeExtraData(key)} className="ml-auto text-red-500 hover:text-red-700">×</button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+
+          <div className="mb-2 p-2 bg-gray-50 rounded">
+            <p className="text-xs font-medium text-gray-600 mb-1">Agregar campo extra:</p>
+            <div className="flex gap-1">
+              <input type="text" value={newDataKey} onChange={(e) => setNewDataKey(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="clave" />
+              <input type="text" value={newDataValue} onChange={(e) => setNewDataValue(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="valor" />
+              <button type="button" onClick={addExtraData} className="px-2 py-0.5 bg-green-600 text-white rounded text-xs">+</button>
+            </div>
+          </div>
+        </>
       )}
 
-      <div className="mb-2 p-2 bg-gray-50 rounded">
-        <p className="text-xs font-medium text-gray-600 mb-1">Agregar campo extra:</p>
-        <div className="flex gap-1">
-          <input type="text" value={newDataKey} onChange={(e) => setNewDataKey(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="clave" />
-          <input type="text" value={newDataValue} onChange={(e) => setNewDataValue(e.target.value)} className="flex-1 px-1 py-0.5 border border-gray-300 rounded text-xs" placeholder="valor" />
-          <button type="button" onClick={addExtraData} className="px-2 py-0.5 bg-green-600 text-white rounded text-xs">+</button>
-        </div>
-      </div>
-
       <div className="flex gap-1">
-        <button onClick={handleSubmit} disabled={!title.trim()} className="flex-1 py-1 bg-orange-600 text-white rounded text-xs font-bold hover:bg-orange-700 disabled:opacity-50">Crear bloque</button>
+        <button onClick={handleSubmit} disabled={blockType === 'workflow' ? workflowSteps.some(s => !s.title.trim()) : !title.trim()} className="flex-1 py-1 bg-orange-600 text-white rounded text-xs font-bold hover:bg-orange-700 disabled:opacity-50">Crear flujo</button>
         {onClose && <button onClick={onClose} className="px-3 py-1 bg-gray-200 text-gray-700 rounded text-xs">✕</button>}
       </div>
     </div>

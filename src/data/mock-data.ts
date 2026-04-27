@@ -1,4 +1,4 @@
-import { Entity, Category, Block, History, Schedule, ScheduleType } from '@/types';
+import { Entity, Category, Block, History, Schedule, ScheduleType, BlockTreeNode } from '@/types';
 
 export const categories: Category[] = [
   { id: 'cat-1', name: 'Viajes', icon: '✈️' },
@@ -19,6 +19,19 @@ export const mockEntities: Entity[] = [
     blocks: [
       { id: 'blk-1', entityId: 'ent-1', type: 'task', data: { title: 'Reservar vuelos', description: 'Buscar mejores precios', status: 'done' } },
       { id: 'blk-2', entityId: 'ent-1', type: 'reminder', data: { title: 'Revisar pasaporte', status: 'pending' }, schedule: { type: 'fixed', date: new Date('2026-05-01') } },
+    ],
+  },
+  {
+    id: 'ent-5',
+    categoryId: 'cat-5',
+    name: 'Lanzamiento Producto',
+    description: 'Workflow de lanzamiento',
+    type: 'project',
+    meta: {},
+    blocks: [
+      { id: 'wf-root-1', entityId: 'ent-5', parentBlockId: null, type: 'workflow', data: { title: 'Empacar equipaje', status: 'pending' } },
+      { id: 'wf-child-1', entityId: 'ent-5', parentBlockId: 'wf-root-1', type: 'step', data: { title: 'Hacer maleta', status: 'pending' } },
+      { id: 'wf-child-2', entityId: 'ent-5', parentBlockId: 'wf-root-1', type: 'step', data: { title: 'Revisar documentos', status: 'pending' } },
     ],
   },
   {
@@ -128,6 +141,7 @@ export interface CreateBlockInput {
   type?: string;
   data?: Record<string, unknown>;
   schedule?: Schedule | null;
+  parentBlockId?: string | null;
 }
 
 export function createBlock(input: CreateBlockInput): Block | null {
@@ -137,6 +151,7 @@ export function createBlock(input: CreateBlockInput): Block | null {
   const block: Block = {
     id: generateBlockId(),
     entityId: input.entityId,
+    parentBlockId: input.parentBlockId ?? undefined,
     type: (input.type || 'task') as Block['type'],
     data: input.data || {},
     schedule: input.schedule || null,
@@ -144,6 +159,48 @@ export function createBlock(input: CreateBlockInput): Block | null {
   
   entity.blocks.push(block);
   return block;
+}
+
+export function buildBlockTree(blocks: Block[]): BlockTreeNode[] {
+  const blockMap = new Map<string, BlockTreeNode>();
+  const roots: BlockTreeNode[] = [];
+  
+  blocks.forEach(block => {
+    blockMap.set(block.id, { ...block, children: [] });
+  });
+  
+  blocks.forEach(block => {
+    const node = blockMap.get(block.id)!;
+    if (block.parentBlockId) {
+      const parent = blockMap.get(block.parentBlockId);
+      if (parent) {
+        parent.children.push(node);
+      } else {
+        roots.push(node);
+      }
+    } else {
+      roots.push(node);
+    }
+  });
+  
+  return roots;
+}
+
+export function getWorkflowDescendants(blockId: string, allBlocks: Block[]): Block[] {
+  const tree = buildBlockTree(allBlocks);
+  const result: Block[] = [];
+  
+  function traverse(node: BlockTreeNode) {
+    result.push(node);
+    node.children.forEach(child => traverse(child));
+  }
+  
+  const rootNode = tree.find(n => n.id === blockId);
+  if (rootNode) {
+    traverse(rootNode);
+  }
+  
+  return result;
 }
 
 export function updateBlock(blockId: string, updates: Partial<Omit<Block, 'id' | 'entityId'>>): Block | null {
