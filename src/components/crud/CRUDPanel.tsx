@@ -490,14 +490,14 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
   const [description, setDescription] = useState(block?.data?.description as string || '');
   const [extraData, setExtraData] = useState<Record<string, string>>(() => {
     if (!block?.data) return {};
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { status: _s, ...rest } = block.data || {};
-    return rest as Record<string, string>;
+    const filtered = { ...block.data };
+    delete filtered.status;
+    delete filtered.description;
+    return filtered as Record<string, string>;
   });
   const [newDataKey, setNewDataKey] = useState('');
   const [newDataValue, setNewDataValue] = useState('');
 
-  const hasSchedule = !!block?.schedule;
   const [scheduleType, setScheduleType] = useState<'fixed' | 'interval' | 'weekly'>(block?.schedule?.type as 'fixed' | 'interval' | 'weekly' || 'fixed');
   const [scheduleDate, setScheduleDate] = useState(block?.schedule?.date ? new Date(block.schedule.date as unknown as string).toISOString().split('T')[0] : '');
   const [scheduleTime, setScheduleTime] = useState(block?.schedule?.time || '');
@@ -505,8 +505,7 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
   const [scheduleStartDate, setScheduleStartDate] = useState(block?.schedule?.startDate ? new Date(block.schedule.startDate as unknown as string).toISOString().split('T')[0] : '');
   const [scheduleStartTime, setScheduleStartTime] = useState(block?.schedule?.time || '');
   const [scheduleDays, setScheduleDays] = useState<string[]>(block?.schedule?.daysOfWeek || []);
-
-  const [showSchedule, setShowSchedule] = useState(!!block?.schedule);
+  const [scheduleExpanded, setScheduleExpanded] = useState(!!block?.schedule);
   const [workflowSteps, setWorkflowSteps] = useState<{ title: string; description: string }[]>(
     block?.type === 'workflow' && block?.data?.steps 
       ? (block.data.steps as { title: string; description: string }[])
@@ -551,7 +550,7 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
   };
 
   const buildSchedule = () => {
-    if (!hasSchedule) return undefined;
+    if (!scheduleExpanded) return undefined;
     return {
       type: scheduleType,
       date: scheduleType === 'fixed' && scheduleDate
@@ -564,13 +563,13 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
       startDate: scheduleType === 'interval' && (scheduleStartDate || scheduleStartTime)
         ? new Date((scheduleStartDate || new Date().toISOString().split('T')[0]) + (scheduleStartTime ? 'T' + scheduleStartTime : ''))
         : undefined,
-      daysOfWeek: scheduleType === 'weekly' && scheduleDays.length > 0
+daysOfWeek: scheduleType === 'weekly' && scheduleDays.length > 0
         ? scheduleDays
         : undefined,
     };
   };
 
-  const handleSubmit = async () => {
+const handleSubmit = async () => {
     if (!title.trim()) return;
 
     const entityId = entity.id;
@@ -623,28 +622,27 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
         }
       }
     } else {
-      const blockData = {
+      const filteredExtraData: Record<string, string> = {};
+      Object.entries(extraData).forEach(([k, v]) => {
+        if (k && v !== undefined && v !== null && v !== '') {
+          filteredExtraData[k] = v;
+        }
+      });
+      const blockPayload = {
         description: description.trim(),
-        ...extraData,
+        ...filteredExtraData,
       };
 
       if (isEditing && block) {
         const blockId = block.id;
         
-        const finalBlockData = {
-          description: description.trim(),
-          ...extraData,
-        };
+        if (!blockId || blockId === '') return;
         
-        if (!blockId || blockId === '') {
-          showMessage('error', 'ID de bloque inválida');
-          return;
-        }
         const updated = await api.blocks.update(blockId, {
           title: title.trim(),
-          status: block.status || 'pending',
+          status: (block?.status) || 'pending',
           type: blockType,
-          data: finalBlockData,
+          data: blockPayload,
           schedule: buildSchedule(),
         });
         onSubmit?.(transformBlock(updated));
@@ -654,7 +652,7 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
           title: title.trim(),
           status: 'pending',
           type: blockType,
-          data: blockData,
+          data: blockPayload,
           schedule: buildSchedule(),
         });
         onSubmit?.();
@@ -741,26 +739,26 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
 
         <button
           type="button"
-          onClick={() => setShowSchedule(!showSchedule)}
-          className={`text-xs font-semibold flex items-center gap-1.5 ${hasSchedule ? 'text-emerald-600' : 'text-indigo-600'}`}
+          onClick={() => setScheduleExpanded(!scheduleExpanded)}
+          className={`text-xs font-semibold flex items-center gap-1.5 ${scheduleExpanded ? 'text-emerald-600' : 'text-indigo-600'}`}
         >
-          {showSchedule ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          Programación: {hasSchedule ? 'ACTIVA' : 'No asignada'}
+          {scheduleExpanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+          Programación: {scheduleExpanded ? 'ACTIVA' : 'No asignada'}
         </button>
 
-        {showSchedule && (
+        {scheduleExpanded && (
           <div className="p-3 bg-slate-50 rounded-xl space-y-3">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
-                checked={hasSchedule}
-                onChange={(e) => setHasSchedule(e.target.checked)}
+                checked={scheduleExpanded}
+                onChange={(e) => setScheduleExpanded(e.target.checked)}
                 className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
               <span className="text-xs font-medium text-slate-600">Activar programación</span>
             </label>
 
-            {hasSchedule && (
+            {scheduleExpanded && (
               <>
                 <select
                   value={scheduleType}

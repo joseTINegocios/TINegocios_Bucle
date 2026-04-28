@@ -114,7 +114,7 @@ export function transformCategory(apiCat: ApiCategory) {
 export function transformEntity(apiEnt: ApiEntity): Entity {
   return {
     id: apiEnt._id,
-    categoryId: typeof apiEnt.categoryId === 'string' ? apiEnt.categoryId : (apiEnt.categoryId?._id || ''),
+    categoryId: apiEnt.categoryId,
     name: apiEnt.name || '',
     description: apiEnt.description || '',
     type: apiEnt.type || 'generic',
@@ -128,10 +128,10 @@ export function transformBlock(apiBlock: ApiBlock): Block {
     id: apiBlock._id,
     title: apiBlock.title || '',
     status: apiBlock.status || 'pending',
-    entityId: typeof apiBlock.entityId === 'string' ? apiBlock.entityId : (apiBlock.entityId?._id || ''),
+    entityId: apiBlock.entityId,
     parentBlockId: apiBlock.parentBlockId,
     type: apiBlock.type || 'task',
     data: apiBlock.data || {},
-    schedule: apiBlock.schedule || null,
+    schedule: (apiBlock.schedule as unknown as import('@/types').Schedule) || null,
   };
 }

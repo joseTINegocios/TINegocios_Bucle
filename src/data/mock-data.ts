@@ -76,6 +76,7 @@ export async function updateEntityMeta(entityId: string, meta: Record<string, un
 
 export async function createBlockEntity(input: {
   entityId: string;
+  title: string;
   type?: string;
   data?: Record<string, unknown>;
   schedule?: Schedule | null;
@@ -84,9 +85,10 @@ export async function createBlockEntity(input: {
   try {
     const created = await api.blocks.create({
       entityId: input.entityId,
+      title: input.title || 'Untitled',
       type: input.type,
       data: input.data,
-      schedule: input.schedule ?? null,
+      schedule: (input.schedule as unknown as Record<string, unknown>) ?? null,
       parentBlockId: input.parentBlockId,
     });
     return transformBlock(created);
@@ -97,7 +99,11 @@ export async function createBlockEntity(input: {
 
 export async function updateBlockEntity(blockId: string, updates: Partial<Omit<Block, 'id' | 'entityId'>>): Promise<Block | null> {
   try {
-    const updated = await api.blocks.update(blockId, updates);
+    const castUpdates = {
+      ...updates,
+      schedule: (updates.schedule as unknown as Record<string, unknown>) ?? null,
+    };
+    const updated = await api.blocks.update(blockId, castUpdates);
     return transformBlock(updated);
   } catch {
     return null;
