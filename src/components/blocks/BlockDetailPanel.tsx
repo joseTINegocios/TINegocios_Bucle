@@ -1,7 +1,8 @@
 'use client';
 
 import { Block, History } from '@/types';
-import { api, transformBlock } from '@/lib/api';
+import { blocksApi } from '@/lib/endpoints/blocks';
+import { transformBlock } from '@/lib/api';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
 import { X, Calendar, Clock, Repeat, Check, History as HistoryIcon, DollarSign, Tag, ChevronRight } from 'lucide-react';
@@ -234,7 +235,7 @@ export default function BlockDetailPanel({
         <button
           onClick={async () => {
             const newStatus = block.status === 'done' ? 'pending' : 'done';
-            const updated = await api.blocks.update(block.id, { status: newStatus });
+            const updated = await blocksApi.update(block.id, { status: newStatus });
             onMarkDone?.(transformBlock(updated));
           }}
           className={`w-full py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 ${

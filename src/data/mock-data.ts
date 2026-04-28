@@ -1,19 +1,23 @@
 import { Entity, Category, Block, History, Schedule, ScheduleType, BlockTreeNode } from '@/types';
-import { api, transformCategory, transformEntity, transformBlock } from '@/lib/api';
+import { categoriesApi } from '@/lib/endpoints/categories';
+import { entitiesApi } from '@/lib/endpoints/entities';
+import { blocksApi } from '@/lib/endpoints/blocks';
+import { historyApi } from '@/lib/endpoints/history';
+import { transformCategory, transformEntity, transformBlock } from '@/lib/api';
 
 export async function getCategories(): Promise<Category[]> {
-  const cats = await api.categories.getAll();
+  const cats = await categoriesApi.getAll();
   return cats.map(transformCategory);
 }
 
 export async function getEntities(): Promise<Entity[]> {
-  const ents = await api.entities.getAll();
+  const ents = await entitiesApi.getAll();
   return ents.map(transformEntity);
 }
 
 export async function getEntityById(entityId: string): Promise<Entity | null> {
   try {
-    const ent = await api.entities.get(entityId);
+    const ent = await entitiesApi.get(entityId);
     return transformEntity(ent);
   } catch {
     return null;
@@ -21,7 +25,7 @@ export async function getEntityById(entityId: string): Promise<Entity | null> {
 }
 
 export async function getEntitiesByCategory(categoryId: string): Promise<Entity[]> {
-  const ents = await api.entities.getByCategory(categoryId);
+  const ents = await entitiesApi.getByCategory(categoryId);
   return ents.map(transformEntity);
 }
 
@@ -32,13 +36,13 @@ export async function createEntityEntity(input: {
   type?: string;
   meta?: Record<string, unknown>;
 }): Promise<Entity> {
-  const created = await api.entities.create(input);
+  const created = await entitiesApi.create(input);
   return transformEntity(created);
 }
 
 export async function updateEntityEntity(entityId: string, updates: Partial<Omit<Entity, 'id' | 'blocks'>>): Promise<Entity | null> {
   try {
-    const updated = await api.entities.update(entityId, updates);
+    const updated = await entitiesApi.update(entityId, updates);
     return transformEntity(updated);
   } catch {
     return null;
@@ -47,7 +51,7 @@ export async function updateEntityEntity(entityId: string, updates: Partial<Omit
 
 export async function deleteEntityById(entityId: string): Promise<boolean> {
   try {
-    await api.entities.delete(entityId);
+    await entitiesApi.delete(entityId);
     return true;
   } catch {
     return false;
@@ -58,7 +62,7 @@ export async function addEntityMeta(entityId: string, key: string, value: unknow
   try {
     const entity = await getEntityById(entityId);
     if (!entity) return null;
-    const updated = await api.entities.updateMeta(entityId, { ...entity.meta, [key]: value });
+    const updated = await entitiesApi.updateMeta(entityId, { ...entity.meta, [key]: value });
     return transformEntity(updated);
   } catch {
     return null;
@@ -67,7 +71,7 @@ export async function addEntityMeta(entityId: string, key: string, value: unknow
 
 export async function updateEntityMeta(entityId: string, meta: Record<string, unknown>): Promise<Entity | null> {
   try {
-    const updated = await api.entities.updateMeta(entityId, meta);
+    const updated = await entitiesApi.updateMeta(entityId, meta);
     return transformEntity(updated);
   } catch {
     return null;
@@ -83,7 +87,7 @@ export async function createBlockEntity(input: {
   parentBlockId?: string | null;
 }): Promise<Block | null> {
   try {
-    const created = await api.blocks.create({
+    const created = await blocksApi.create({
       entityId: input.entityId,
       title: input.title || 'Untitled',
       type: input.type,
@@ -103,7 +107,7 @@ export async function updateBlockEntity(blockId: string, updates: Partial<Omit<B
       ...updates,
       schedule: (updates.schedule as unknown as Record<string, unknown>) ?? null,
     };
-    const updated = await api.blocks.update(blockId, castUpdates);
+    const updated = await blocksApi.update(blockId, castUpdates);
     return transformBlock(updated);
   } catch {
     return null;
@@ -112,7 +116,7 @@ export async function updateBlockEntity(blockId: string, updates: Partial<Omit<B
 
 export async function deleteBlockById(blockId: string): Promise<boolean> {
   try {
-    await api.blocks.delete(blockId);
+    await blocksApi.delete(blockId);
     return true;
   } catch {
     return false;
@@ -121,7 +125,7 @@ export async function deleteBlockById(blockId: string): Promise<boolean> {
 
 export async function getBlockById(blockId: string): Promise<Block | null> {
   try {
-    const block = await api.blocks.get(blockId);
+    const block = await blocksApi.get(blockId);
     return transformBlock(block);
   } catch {
     return null;
@@ -186,13 +190,13 @@ export interface CreateCategoryInput {
 }
 
 export async function createCategoryEntity(input: CreateCategoryInput): Promise<Category> {
-  const created = await api.categories.create(input);
+  const created = await categoriesApi.create(input);
   return { id: created._id, name: created.name, icon: created.icon };
 }
 
 export async function updateCategoryEntity(categoryId: string, updates: Partial<Omit<Category, 'id'>>): Promise<Category | null> {
   try {
-    const updated = await api.categories.update(categoryId, updates);
+    const updated = await categoriesApi.update(categoryId, updates);
     return { id: updated._id, name: updated.name, icon: updated.icon };
   } catch {
     return null;
@@ -201,7 +205,7 @@ export async function updateCategoryEntity(categoryId: string, updates: Partial<
 
 export async function deleteCategoryById(categoryId: string): Promise<boolean> {
   try {
-    await api.categories.delete(categoryId);
+    await categoriesApi.delete(categoryId);
     return true;
   } catch {
     return false;
@@ -210,7 +214,7 @@ export async function deleteCategoryById(categoryId: string): Promise<boolean> {
 
 export async function getCategoryById(categoryId: string): Promise<Category | null> {
   try {
-    const cat = await api.categories.get(categoryId);
+    const cat = await categoriesApi.get(categoryId);
     return { id: cat._id, name: cat.name, icon: cat.icon };
   } catch {
     return null;
@@ -218,7 +222,7 @@ export async function getCategoryById(categoryId: string): Promise<Category | nu
 }
 
 export async function getHistory(): Promise<History[]> {
-  const hist = await api.history.getAll();
+  const hist = await historyApi.getAll();
   return hist.map(h => ({
     id: h._id,
     entityId: h.entityId,

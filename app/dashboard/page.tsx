@@ -2,7 +2,10 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { Entity, Block } from '@/types';
-import { api, transformCategory, transformEntity } from '@/lib/api';
+import { categoriesApi } from '@/lib/endpoints/categories';
+import { entitiesApi } from '@/lib/endpoints/entities';
+import { historyApi } from '@/lib/endpoints/history';
+import { transformCategory, transformEntity } from '@/lib/api';
 import Sidebar from '@/components/sidebar/Sidebar';
 import EntitySelector from '@/components/entities/EntitySelector';
 import EntityHeader from '@/components/entities/EntityHeader';
@@ -25,9 +28,9 @@ export default function Dashboard() {
     async function loadData() {
       try {
         const [cats, ents, hist] = await Promise.all([
-          api.categories.getAll(),
-          api.entities.getAll(),
-          api.history.getAll(),
+          categoriesApi.getAll(),
+          entitiesApi.getAll(),
+          historyApi.getAll(),
         ]);
         setCategories(cats.map(transformCategory));
         setEntities(ents.map(transformEntity));
@@ -50,7 +53,7 @@ export default function Dashboard() {
   const refreshEntity = async () => {
     if (selectedEntity) {
       try {
-        const updated = await api.entities.get(selectedEntity.id);
+        const updated = await entitiesApi.get(selectedEntity.id);
         const transformed = transformEntity(updated);
         
         if (selectedBlock) {

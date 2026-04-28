@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import { Category, Entity, Block } from '@/types';
-import { api, transformBlock } from '@/lib/api';
+import { categoriesApi } from '@/lib/endpoints/categories';
+import { entitiesApi } from '@/lib/endpoints/entities';
+import { blocksApi } from '@/lib/endpoints/blocks';
+import { transformBlock } from '@/lib/api';
 import {
   Plus, X, FolderPlus, Layers, Calendar,
   ChevronDown, ChevronRight, Check, Trash2, Save
@@ -143,11 +146,11 @@ export default function CRUDPanel({
           onSubmit={async (data) => {
             try {
               if (editingCategory) {
-                const updated = await api.categories.update(editingCategory.id, data);
+                const updated = await categoriesApi.update(editingCategory.id, data);
                 showMessage('success', `"${updated.name}" actualizada`);
                 onCategoryUpdated?.({ id: updated._id, name: updated.name, icon: updated.icon });
               } else {
-                const created = await api.categories.create(data);
+                const created = await categoriesApi.create(data);
                 const new_cat = { id: created._id, name: created.name, icon: created.icon };
                 setNewCategories([...newCategories, new_cat]);
                 showMessage('success', `"${created.name}" creada`);
@@ -160,7 +163,7 @@ export default function CRUDPanel({
           }}
           onDelete={editingCategory ? async () => {
             try {
-              await api.categories.delete(editingCategory.id);
+              await categoriesApi.delete(editingCategory.id);
               showMessage('success', 'Categoría eliminada');
               onCategoryDeleted?.(editingCategory.id);
               closePanel();
@@ -179,7 +182,7 @@ export default function CRUDPanel({
           onSubmit={async (data) => {
             try {
               if (editingEntity) {
-                const updated = await api.entities.update(editingEntity.id, data);
+                const updated = await entitiesApi.update(editingEntity.id, data);
                 const entity: Entity = {
                   id: updated._id,
                   categoryId: updated.categoryId,
@@ -192,7 +195,7 @@ export default function CRUDPanel({
                 showMessage('success', `"${updated.name}" actualizada`);
                 onEntityUpdated?.(entity);
               } else {
-                const created = await api.entities.create(data);
+                const created = await entitiesApi.create(data);
                 const entity = {
                   id: created._id,
                   categoryId: created.categoryId,
@@ -212,7 +215,7 @@ export default function CRUDPanel({
           }}
           onDelete={editingEntity ? async () => {
             try {
-              await api.entities.delete(editingEntity.id);
+              await entitiesApi.delete(editingEntity.id);
               showMessage('success', 'Entidad eliminada');
               onEntityDeleted?.(editingEntity.id);
               closePanel();
@@ -246,7 +249,7 @@ export default function CRUDPanel({
                 showMessage('error', 'ID de bloque inválida');
                 return;
               }
-              await api.blocks.delete(blockId);
+              await blocksApi.delete(blockId);
               showMessage('success', 'Bloque eliminado');
               onBlockDeleted?.(blockId);
               closePanel();
@@ -593,7 +596,7 @@ const handleSubmit = async () => {
 
       if (isEditing && block) {
         const blockId = block.id;
-        const updated = await api.blocks.update(blockId, {
+        const updated = await blocksApi.update(blockId, {
           title: title.trim(),
           status: block.status || 'pending',
           type: 'workflow',
@@ -605,7 +608,7 @@ const handleSubmit = async () => {
         });
         onSubmit?.(transformBlock(updated));
       } else {
-        const workflowBlock = await api.blocks.create({
+        const workflowBlock = await blocksApi.create({
           entityId,
           title: title.trim(),
           status: 'pending',
@@ -622,7 +625,7 @@ const handleSubmit = async () => {
         onSubmit?.();
 
         for (const step of workflowSteps) {
-          await api.blocks.create({
+          await blocksApi.create({
             entityId,
             title: step.title.trim(),
             type: 'step',
@@ -652,7 +655,7 @@ const handleSubmit = async () => {
         
         if (!blockId || blockId === '') return;
         
-        const updated = await api.blocks.update(blockId, {
+        const updated = await blocksApi.update(blockId, {
           title: title.trim(),
           status: (block?.status) || 'pending',
           type: blockType,
@@ -661,7 +664,7 @@ const handleSubmit = async () => {
         });
         onSubmit?.(transformBlock(updated));
       } else {
-        await api.blocks.create({
+        await blocksApi.create({
           entityId: entity.id,
           title: title.trim(),
           status: 'pending',
