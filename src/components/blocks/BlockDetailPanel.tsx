@@ -251,30 +251,32 @@ export default function BlockDetailPanel({
       </div>
 
       <div className="p-5 border-t border-slate-100 bg-slate-50/50">
-        <button
-          onClick={async () => {
-            if (schedule) {
-              const pastExecs = getPastExecutions(schedule, new Date(), 1);
-              const scheduledDate = pastExecs.length > 0 ? pastExecs[0] : new Date();
-              await historyApi.create({
-                entityId: block.entityId,
-                blockId: block.id,
-                status: 'done',
-                scheduledDate: scheduledDate.toISOString(),
-                executedAt: new Date().toISOString(),
-              });
-            } else {
-              const now = new Date();
-              await historyApi.create({
-                entityId: block.entityId,
-                blockId: block.id,
-                status: 'done',
-                scheduledDate: now.toISOString(),
-                executedAt: now.toISOString(),
-              });
-            }
-            onRefreshHistory?.();
-          }}
+<button
+onClick={async () => {
+await blocksApi.update(block.id, { status: 'done' });
+if (schedule) {
+const pastExecs = getPastExecutions(schedule, new Date(), 1);
+const scheduledDate = pastExecs.length > 0 ? pastExecs[0] : new Date();
+await historyApi.create({
+entityId: block.entityId,
+blockId: block.id,
+status: 'done',
+scheduledDate: scheduledDate.toISOString(),
+executedAt: new Date().toISOString(),
+});
+} else {
+const now = new Date();
+await historyApi.create({
+entityId: block.entityId,
+blockId: block.id,
+status: 'done',
+scheduledDate: now.toISOString(),
+executedAt: now.toISOString(),
+});
+}
+onMarkDone?.(block);
+onRefreshHistory?.();
+}}
           className={`w-full py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 ${
             displayStatus === 'done'
               ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-200'
