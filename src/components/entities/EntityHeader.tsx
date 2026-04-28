@@ -1,10 +1,12 @@
 'use client';
 
 import { Entity } from '@/types';
-import { Plane, Pill, Wallet, Home, UtensilsCrossed, MapPin } from 'lucide-react';
+import { Plane, Pill, Wallet, Home, UtensilsCrossed, MapPin, Pencil, Trash2 } from 'lucide-react';
 
 interface EntityHeaderProps {
   entity: Entity;
+  onEdit?: (entity: Entity) => void;
+  onDelete?: (entity: Entity) => void;
 }
 
 const categoryIcons: Record<string, { icon: React.ComponentType<{ className?: string; size?: number }>; gradient: string }> = {
@@ -16,7 +18,7 @@ const categoryIcons: Record<string, { icon: React.ComponentType<{ className?: st
   default: { icon: MapPin, gradient: 'from-indigo-100 to-purple-100' },
 };
 
-export default function EntityHeader({ entity }: EntityHeaderProps) {
+export default function EntityHeader({ entity, onEdit, onDelete }: EntityHeaderProps) {
   const config = categoryIcons[entity.type] || categoryIcons.default;
   const IconComponent = config.icon;
 
@@ -27,7 +29,25 @@ export default function EntityHeader({ entity }: EntityHeaderProps) {
           <IconComponent className="w-7 h-7 text-slate-600" size={28} />
         </div>
         <div className="flex-1 min-w-0">
-          <h1 className="text-2xl font-bold text-slate-800 tracking-tight">{entity.name}</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">{entity.name}</h1>
+            {onEdit && (
+              <button
+                onClick={() => onEdit(entity)}
+                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                <Pencil className="w-4 h-4" />
+              </button>
+            )}
+            {onDelete && (
+              <button
+                onClick={() => onDelete(entity)}
+                className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+          </div>
           <p className="text-sm text-slate-500 mt-1 leading-relaxed">{entity.description}</p>
 
           {entity.meta && Object.keys(entity.meta).length > 0 && (

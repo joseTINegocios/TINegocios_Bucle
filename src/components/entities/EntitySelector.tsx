@@ -2,13 +2,15 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { Category, Entity } from '@/types';
-import { ChevronDown, FolderOpen, Layers } from 'lucide-react';
+import { ChevronDown, FolderOpen, Layers, Pencil, Trash2 } from 'lucide-react';
 
 interface EntitySelectorProps {
   categories: Category[];
   entities: Entity[];
   selectedEntityId?: string | null;
   onSelect: (entity: Entity) => void;
+  onCategoryEdit?: (category: Category) => void;
+  onCategoryDelete?: (category: Category) => void;
 }
 
 export default function EntitySelector({
@@ -16,6 +18,8 @@ export default function EntitySelector({
   entities,
   selectedEntityId,
   onSelect,
+  onCategoryEdit,
+  onCategoryDelete,
 }: EntitySelectorProps) {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [categoryOpen, setCategoryOpen] = useState(false);
@@ -26,10 +30,9 @@ export default function EntitySelector({
   useEffect(() => {
     const entity = entities.find((e) => e.id === selectedEntityId);
     if (entity && entity.categoryId !== selectedCategoryId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSelectedCategoryId(entity.categoryId);
     }
-  }, [selectedEntityId, entities, selectedCategoryId]);
+  }, [selectedEntityId, entities]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -87,20 +90,47 @@ export default function EntitySelector({
                     <div className="px-4 py-3 text-sm text-slate-400 text-center">Sin categorías</div>
                   ) : (
                     categories.map((cat) => (
-                      <button
+                      <div
                         key={cat.id}
-                        onClick={() => {
-                          setSelectedCategoryId(cat.id);
-                          onSelect(null as unknown as Entity);
-                          setCategoryOpen(false);
-                        }}
-                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left hover:bg-indigo-50 transition-colors ${
-                          selectedCategoryId === cat.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700'
+                        className={`w-full flex items-center justify-between px-4 py-2.5 text-sm ${
+                          selectedCategoryId === cat.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-indigo-50'
                         }`}
                       >
-                        <span className="text-lg">{cat.icon}</span>
-                        <span className="font-medium">{cat.name}</span>
-                      </button>
+                        <div
+                          onClick={() => {
+                            setSelectedCategoryId(cat.id);
+                            setCategoryOpen(false);
+                          }}
+                          className="flex items-center gap-3 flex-1 cursor-pointer"
+                        >
+                          <span className="text-lg">{cat.icon}</span>
+                          <span className="font-medium">{cat.name}</span>
+                        </div>
+                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          {onCategoryEdit && (
+                            <button
+                              onClick={() => {
+                                onCategoryEdit(cat);
+                                setCategoryOpen(false);
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          {onCategoryDelete && (
+                            <button
+                              onClick={() => {
+                                onCategoryDelete(cat);
+                                setCategoryOpen(false);
+                              }}
+                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     ))
                   )}
                 </div>

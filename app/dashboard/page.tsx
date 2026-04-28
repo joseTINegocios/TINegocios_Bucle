@@ -21,6 +21,8 @@ export default function Dashboard() {
   const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
   const [selectedBlock, setSelectedBlock] = useState<Block | null>(null);
   const [editingBlock, setEditingBlock] = useState<Block | null>(null);
+  const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
+  const [editingCategory, setEditingCategory] = useState<{ id: string; name: string; icon: string } | null>(null);
   const [history, setHistory] = useState<{ id: string; entityId: string; blockId: string; date: Date; status: 'done' | 'missed' }[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -71,19 +73,20 @@ export default function Dashboard() {
     }
   };
 
-  const pendingBlocks = selectedEntity?.blocks?.filter(b => (b.data?.status as string) === 'pending' || !b.data?.status) || [];
-  const doneBlocks = selectedEntity?.blocks?.filter(b => (b.data?.status as string) === 'done') || [];
+  const pendingBlocks = selectedEntity?.blocks?.filter(b => b.status === 'pending' || !b.status) || [];
+  const doneBlocks = selectedEntity?.blocks?.filter(b => b.status === 'done') || [];
   
   const { progress, visiblePendingBlocks, visibleDoneBlocks } = useMemo(() => {
     const blocks = selectedEntity?.blocks || [];
     
-    const allPending = blocks.filter(b => (b.data?.status as string) === 'pending' || !b.data?.status || b.data?.status === undefined);
-    const allDone = blocks.filter(b => (b.data?.status as string) === 'done');
+    const allPending = blocks.filter(b => b.status === 'pending' || !b.status);
+    const allDone = blocks.filter(b => b.status === 'done');
     
     const visPending = allPending.filter(b => b.type !== 'workflow');
     const visDone = allDone.filter(b => b.type !== 'workflow');
-    const prog = blocks.filter(b => b.type !== 'step').length > 0 
-      ? Math.round(allDone.length / blocks.filter(b => b.type !== 'step').length * 100) 
+    const totalCount = allPending.length + allDone.length;
+    const prog = totalCount > 0 
+      ? Math.round(allDone.length / totalCount * 100) 
       : 0;
     
     return { 
@@ -115,24 +118,38 @@ export default function Dashboard() {
               setSelectedEntity(entity);
               setSelectedBlock(null);
             }}
+            onCategoryEdit={(category) => setEditingCategory(category)}
+            onCategoryDelete={(category) => {
+              if (confirm(`¿Eliminar categoría "${category.name}"?`)) {
+                setEditingCategory(category);
+              }
+            }}
           />
           <CRUDPanel
             categories={categories}
             selectedEntity={selectedEntity}
+            entityToEdit={editingEntity}
+            categoryToEdit={editingCategory}
             editingBlock={editingBlock}
-            onEditModeClose={() => setEditingBlock(null)}
+            onEditModeClose={() => {
+              setEditingBlock(null);
+              setEditingEntity(null);
+              setEditingCategory(null);
+            }}
             onEntityCreated={handleEntityCreated}
             onEntityUpdated={(entity) => {
               setEntities(prev => prev.map(e => e.id === entity.id ? entity : e));
               if (selectedEntity?.id === entity.id) {
                 setSelectedEntity(entity);
               }
+              setEditingEntity(null);
             }}
             onEntityDeleted={(entityId) => {
               setEntities(prev => prev.filter(e => e.id !== entityId));
               if (selectedEntity?.id === entityId) {
                 setSelectedEntity(null);
               }
+              setEditingEntity(null);
             }}
             onBlockCreated={refreshEntity}
             onBlockUpdated={refreshEntity}
@@ -158,14 +175,20 @@ export default function Dashboard() {
           <div className={`flex-1 overflow-y-auto ${selectedBlock ? 'mr-96' : ''}`}>
             {selectedEntity ? (
               <div className="p-6 space-y-6">
-                <EntityHeader entity={selectedEntity} />
+                <EntityHeader 
+                entity={selectedEntity} 
+                onEdit={(entity) => setEditingEntity(entity)}
+                onDelete={(entity) => {
+                  if (confirm(`¿Eliminar "${entity.name}" y todos sus bloques asociados?`)) {
+                    setEditingEntity(entity);
+                  }
+                }}
+              />
 
-                <div className="bg-white rounded-xl border border-gray-200 p-4">
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-semibold text-gray-800">Progreso</h3>
-                    <span className="text-sm text-gray-500">{progress}%</span>
+                <div className="bg-white rounded-xl border border-gray-200 p-6">
+                  <div className="flex items-center justify-center">
+                    <ProgressIndicator value={progress} size="lg" showLabel />
                   </div>
-                  <ProgressIndicator value={progress} size="lg" showLabel />
                 </div>
 
                 {pendingBlocks.length > 0 && (
@@ -258,6 +281,9 @@ export default function Dashboard() {
                       ? { ...e, blocks: e.blocks.map(b => b.id === updatedBlock.id ? updatedBlock : b) }
                       : e
                   ));
+                  if (selectedEntity) {
+                    setSelectedEntity({ ...selectedEntity, blocks: selectedEntity.blocks.map(b => b.id === updatedBlock.id ? updatedBlock : b) });
+                  }
                   setSelectedBlock(updatedBlock);
                 }}
               />

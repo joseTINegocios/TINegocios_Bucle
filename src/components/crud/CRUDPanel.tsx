@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Category, Entity, Block } from '@/types';
 import { categoriesApi } from '@/lib/endpoints/categories';
 import { entitiesApi } from '@/lib/endpoints/entities';
@@ -16,6 +16,8 @@ const categoryIconOptions = ['✈️', '💊', '💰', '🏠', '🏪', '🚗', '
 interface CRUDPanelProps {
   categories: Category[];
   selectedEntity?: Entity | null;
+  entityToEdit?: Entity | null;
+  categoryToEdit?: Category | null;
   editingBlock?: Block | null;
   onEntityCreated?: (entity: Entity) => void;
   onEntityUpdated?: (entity: Entity) => void;
@@ -32,6 +34,8 @@ interface CRUDPanelProps {
 export default function CRUDPanel({
   categories,
   selectedEntity,
+  entityToEdit,
+  categoryToEdit,
   editingBlock: initialEditingBlock,
   onEntityCreated,
   onEntityUpdated,
@@ -53,6 +57,23 @@ export default function CRUDPanel({
   const blockToEdit = initialEditingBlock ?? localEditingBlock;
   const isBlockTabActive = activeTab === 'block' || !!initialEditingBlock;
   const [newCategories, setNewCategories] = useState<Category[]>([]);
+
+  const currentEntity = selectedEntity ?? entityToEdit;
+  const currentCategory = categoryToEdit;
+
+  useEffect(() => {
+    if (entityToEdit) {
+      setEditingEntity(entityToEdit);
+      setActiveTab('entity');
+    }
+  }, [entityToEdit]);
+
+  useEffect(() => {
+    if (categoryToEdit) {
+      setEditingCategory(categoryToEdit);
+      setActiveTab('category');
+    }
+  }, [categoryToEdit]);
 
   const allCategories = [...categories, ...newCategories.filter(nc => !categories.some(c => c.id === nc.id))];
 
@@ -119,7 +140,7 @@ export default function CRUDPanel({
           <button
             type="button"
             onClick={() => setActiveTab('block')}
-            disabled={!selectedEntity}
+            disabled={!currentEntity}
             className="flex items-center gap-2 px-4 py-2 text-xs font-bold rounded-xl bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none shadow-lg shadow-orange-200 transition-all"
           >
             <Layers className="w-4 h-4" />
@@ -226,10 +247,10 @@ export default function CRUDPanel({
         />
       )}
 
-      {isBlockTabActive && selectedEntity && (
+      {isBlockTabActive && currentEntity && (
         <BlockForm
           block={blockToEdit}
-          entity={selectedEntity}
+          entity={currentEntity}
           onClose={closePanel}
           onSubmit={async (updatedBlock) => {
             if (blockToEdit) {
