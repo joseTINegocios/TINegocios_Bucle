@@ -1,6 +1,6 @@
 'use client';
 
-import { Block, History } from '@/types';
+import { Block, History, getTimeUntilNextExecution, formatTimeRemaining } from '@/types';
 import { blocksApi } from '@/lib/endpoints/blocks';
 import { transformBlock } from '@/lib/api';
 import StatusBadge from '@/components/ui/StatusBadge';
@@ -50,26 +50,35 @@ export default function BlockDetailPanel({
 
   const getScheduleInfo = () => {
     if (!schedule) return null;
+    
+    const timeRemaining = getTimeUntilNextExecution(schedule);
+    const remainingText = timeRemaining 
+      ? ` (${formatTimeRemaining(timeRemaining.days, timeRemaining.hours, timeRemaining.minutes)})`
+      : '';
+    
     switch (schedule.type) {
       case 'fixed':
         return {
           icon: Calendar,
           text: schedule.date
-            ? `Vence: ${formatDateLong(new Date(schedule.date as unknown as string))}`
+            ? `Vence: ${formatDateLong(new Date(schedule.date as unknown as string))}${remainingText}`
             : schedule.time
-            ? `A las ${schedule.time}`
+            ? `A las ${schedule.time}${remainingText}`
             : 'Fecha fija',
+          timeRemaining: timeRemaining,
         };
       case 'interval': {
         const hours = schedule.intervalHours || 0;
-        const icon = Repeat;
-        const text = schedule.startDate
-          ? `Cada ${hours}h desde ${new Date(schedule.startDate).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
-          : `Cada ${hours} horas`;
-        return { icon, text };
+        return {
+          icon: Repeat,
+          text: schedule.startDate
+            ? `Cada ${hours}h desde ${new Date(schedule.startDate).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${remainingText}`
+            : `Cada ${hours} horas${remainingText}`,
+          timeRemaining: timeRemaining,
+        };
       }
       case 'weekly': {
-        if (!schedule.daysOfWeek?.length) return { icon: Repeat, text: 'Semanal' };
+        if (!schedule.daysOfWeek?.length) return { icon: Repeat, text: 'Semanal', timeRemaining: null };
         const dayMap: Record<string, string> = {
           monday: 'Lun', tuesday: 'Mar', wednesday: 'Mié',
           thursday: 'Jue', friday: 'Vie', saturday: 'Sáb', sunday: 'Dom',
@@ -77,11 +86,12 @@ export default function BlockDetailPanel({
         const days = schedule.daysOfWeek.map(d => dayMap[d] || d).join(', ');
         return {
           icon: Repeat,
-          text: schedule.time ? `Semanal: ${days} a las ${schedule.time}` : `Semanal: ${days}`,
+          text: schedule.time ? `Semanal: ${days} a las ${schedule.time}${remainingText}` : `Semanal: ${days}`,
+          timeRemaining: timeRemaining,
         };
       }
       default:
-        return { icon: Clock, text: schedule.type };
+        return { icon: Clock, text: schedule.type, timeRemaining };
     }
   };
 
