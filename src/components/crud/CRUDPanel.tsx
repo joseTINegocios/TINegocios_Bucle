@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Category, Entity, Block } from '@/types';
+import { Category, Entity, Block, MetaFieldDefinition, getNormalizedMetaValues, inferType } from '@/types';
 import { categoriesApi } from '@/lib/endpoints/categories';
 import { entitiesApi } from '@/lib/endpoints/entities';
 import { blocksApi } from '@/lib/endpoints/blocks';
 import { transformBlock } from '@/lib/api';
+import MetaFieldsEditor from '@/components/ui/MetaFieldsEditor';
 import {
   Plus, X, FolderPlus, Layers, Calendar,
   ChevronDown, ChevronRight, Check, Trash2, Save
@@ -376,27 +377,30 @@ function EntityForm({ entity, categories, onClose, onSubmit, onDelete }: EntityF
   const [categoryId, setCategoryId] = useState(entity?.categoryId || categories[0]?.id || '');
   const [name, setName] = useState(entity?.name || '');
   const [description, setDescription] = useState(entity?.description || '');
-  const [entityType, setEntityType] = useState(entity?.type || '');
-  const [meta, setMeta] = useState<Record<string, string>>(entity?.meta as Record<string, string> || {});
-  const [newMetaKey, setNewMetaKey] = useState('');
-  const [newMetaValue, setNewMetaValue] = useState('');
+const [entityType, setEntityType] = useState(entity?.type || '');
+  const [metaValues, setMetaValues] = useState<Record<string, unknown>>(entity?.meta || {});
+  const [metaFields, setMetaFields] = useState<MetaFieldDefinition[]>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const isEditing = !!entity;
-
-  const addMeta = () => {
-    if (newMetaKey && newMetaValue) {
-      setMeta({ ...meta, [newMetaKey]: newMetaValue });
-      setNewMetaKey('');
-      setNewMetaValue('');
+  useEffect(() => {
+    if (entity?.meta) {
+      const fields = Object.keys(entity.meta).map(key => ({
+        key,
+        type: inferType(entity.meta[key]),
+      }));
+      setMetaFields(fields);
     }
+  }, [entity]);
+
+  const handleEntitySubmit = () => {
+    const fields = metaFields.length > 0 
+      ? metaFields 
+      : Object.keys(metaValues).map(key => ({ key, type: inferType(metaValues[key]) }));
+    const normalizedMeta = getNormalizedMetaValues(fields, metaValues);
+    onSubmit({ categoryId, name, description, type: entityType, meta: normalizedMeta });
   };
 
-  const removeMeta = (key: string) => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { [key]: _, ...rest } = meta;
-    setMeta(rest);
-  };
+  const isEditing = !!entity;
 
   const entityTypes = ['trip', 'medication', 'finance', 'home', 'restaurant'];
 
@@ -449,30 +453,24 @@ function EntityForm({ entity, categories, onClose, onSubmit, onDelete }: EntityF
           className="text-xs text-indigo-600 font-semibold flex items-center gap-1"
         >
           {showAdvanced ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          Metadatos ({Object.keys(meta).length})
+          Metadatos ({Object.keys(metaValues).length})
         </button>
 
         {showAdvanced && (
-          <div className="p-3 bg-slate-50 rounded-xl space-y-2">
-            {Object.entries(meta).map(([key, value]) => (
-              <div key={key} className="flex items-center gap-2">
-                <span className="flex-1 text-xs bg-white px-2 py-1.5 rounded-lg truncate">{key}: {value}</span>
-                <button type="button" onClick={() => removeMeta(key)} className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-            <div className="flex gap-2">
-              <input type="text" value={newMetaKey} onChange={(e) => setNewMetaKey(e.target.value)} className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg text-xs" placeholder="campo" />
-              <input type="text" value={newMetaValue} onChange={(e) => setNewMetaValue(e.target.value)} className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg text-xs" placeholder="valor" />
-              <button type="button" onClick={addMeta} className="px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-bold">+</button>
-            </div>
+          <div className="p-3 bg-slate-50 rounded-xl max-h-48 overflow-y-auto">
+            <MetaFieldsEditor
+              fields={metaFields}
+              values={metaValues}
+              onChange={setMetaValues}
+              onFieldsChange={setMetaFields}
+              editable={true}
+            />
           </div>
         )}
 
         <div className="flex gap-2 pt-2">
           <button
-            onClick={() => onSubmit({ categoryId, name, description, type: entityType, meta })}
+            onClick={() => onSubmit({ categoryId, name, description, type: entityType, meta: metaValues })}
             disabled={!name.trim() || !categoryId}
             className="flex-1 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
           >
@@ -512,15 +510,26 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
   const [blockType, setBlockType] = useState(block?.type || 'task');
   const [title, setTitle] = useState(block?.title || '');
   const [description, setDescription] = useState(block?.data?.description as string || '');
-  const [extraData, setExtraData] = useState<Record<string, string>>(() => {
+  const [extraDataValues, setExtraDataValues] = useState<Record<string, unknown>>(() => {
     if (!block?.data) return {};
     const filtered = { ...block.data };
     delete filtered.status;
     delete filtered.description;
-    return filtered as Record<string, string>;
+    return filtered as Record<string, unknown>;
   });
-  const [newDataKey, setNewDataKey] = useState('');
-  const [newDataValue, setNewDataValue] = useState('');
+  const [extraDataFields, setExtraDataFields] = useState<MetaFieldDefinition[]>([]);
+
+  useEffect(() => {
+    if (block?.data) {
+      const fields = Object.keys(block.data)
+        .filter(k => k !== 'status' && k !== 'description')
+        .map(key => ({
+          key,
+          type: inferType(block.data[key]),
+        }));
+      setExtraDataFields(fields);
+    }
+  }, [block]);
 
   const [scheduleType, setScheduleType] = useState<'fixed' | 'interval' | 'weekly'>(block?.schedule?.type as 'fixed' | 'interval' | 'weekly' || 'fixed');
   const [scheduleDate, setScheduleDate] = useState(() => {
@@ -558,20 +567,6 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
     { value: 'payment', label: 'Pago' },
     { value: 'workflow', label: 'Flujo' },
   ];
-
-  const addExtraData = () => {
-    if (newDataKey && newDataValue) {
-      setExtraData({ ...extraData, [newDataKey]: newDataValue });
-      setNewDataKey('');
-      setNewDataValue('');
-    }
-  };
-
-  const removeExtraData = (key: string) => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { [key]: _, ...rest } = extraData;
-    setExtraData(rest);
-  };
 
   const addWorkflowStep = () => {
     setWorkflowSteps([...workflowSteps, { title: '', description: '' }]);
@@ -660,15 +655,14 @@ const handleSubmit = async () => {
         }
       }
     } else {
-      const filteredExtraData: Record<string, string> = {};
-      Object.entries(extraData).forEach(([k, v]) => {
-        if (k && v !== undefined && v !== null && v !== '') {
-          filteredExtraData[k] = v;
-        }
-      });
+      const dataFields = extraDataFields.length > 0 
+        ? extraDataFields 
+        : Object.keys(extraDataValues).map(key => ({ key, type: inferType(extraDataValues[key]) }));
+      const normalizedData = getNormalizedMetaValues(dataFields, extraDataValues);
       const blockPayload = {
         description: description.trim(),
-        ...filteredExtraData,
+        status: 'pending',
+        ...normalizedData,
       };
 
       if (isEditing && block) {
@@ -860,31 +854,16 @@ const handleSubmit = async () => {
         )}
 
         {blockType !== 'workflow' && (
-          <>
-            {Object.keys(extraData).length > 0 && (
-              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100">
-                <p className="text-xs font-semibold text-emerald-700 mb-2">Campos extra:</p>
-                {Object.entries(extraData).map(([key, value]) => (
-                  <div key={key} className="flex items-center gap-2 mb-1.5 last:mb-0">
-                    <span className="text-emerald-600 font-medium text-xs">{key}:</span>
-                    <span className="text-emerald-800 text-xs flex-1">{value}</span>
-                    <button type="button" onClick={() => removeExtraData(key)} className="p-1 text-red-400 hover:text-red-600">
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div className="p-3 bg-slate-50 rounded-xl">
-              <p className="text-xs font-medium text-slate-600 mb-2">Agregar campo extra:</p>
-              <div className="flex gap-2">
-                <input type="text" value={newDataKey} onChange={(e) => setNewDataKey(e.target.value)} className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg text-xs" placeholder="clave" />
-                <input type="text" value={newDataValue} onChange={(e) => setNewDataValue(e.target.value)} className="flex-1 px-2 py-1.5 border border-slate-200 rounded-lg text-xs" placeholder="valor" />
-                <button type="button" onClick={addExtraData} className="px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-bold">+</button>
-              </div>
-            </div>
-          </>
+          <div className="p-3 bg-slate-50 rounded-xl max-h-40 overflow-y-auto">
+            <p className="text-xs font-medium text-slate-600 mb-2">Datos extra:</p>
+            <MetaFieldsEditor
+              fields={extraDataFields}
+              values={extraDataValues}
+              onChange={setExtraDataValues}
+              onFieldsChange={setExtraDataFields}
+              editable={true}
+            />
+          </div>
         )}
 
         <div className="flex gap-2 pt-2">
