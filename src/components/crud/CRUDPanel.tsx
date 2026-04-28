@@ -51,7 +51,7 @@ export default function CRUDPanel({
   const isBlockTabActive = activeTab === 'block' || !!initialEditingBlock;
   const [newCategories, setNewCategories] = useState<Category[]>([]);
 
-  const allCategories = [...categories, ...newCategories];
+  const allCategories = [...categories, ...newCategories.filter(nc => !categories.some(c => c.id === nc.id))];
 
   const showMessage = (type: 'success' | 'error', text: string) => {
     setMessage({ type, text });
