@@ -1,6 +1,7 @@
 'use client';
 
 import { Block, History } from '@/types';
+import { api, transformBlock } from '@/lib/api';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
 import { X, Calendar, Clock, Repeat, Check, History as HistoryIcon, DollarSign, Tag, ChevronRight } from 'lucide-react';
@@ -35,7 +36,7 @@ export default function BlockDetailPanel({
   };
 
   const workflowChain = getWorkflowDescendants();
-  const workflowDoneCount = workflowChain.filter((b) => (b.data.status as string) === 'done').length;
+  const workflowDoneCount = workflowChain.filter((b) => b.status === 'done').length;
   const workflowProgress = workflowChain.length > 0
     ? Math.round((workflowDoneCount / workflowChain.length) * 100)
     : 0;
@@ -120,7 +121,7 @@ export default function BlockDetailPanel({
             <h4 className="text-sm font-semibold text-purple-800 mb-3">Pasos del Flujo</h4>
             <div className="space-y-2">
               {workflowChain.map((step, index) => {
-                const isDone = (step.data.status as string) === 'done';
+                const isDone = step.status === 'done';
                 const isLast = index === workflowChain.length - 1;
                 return (
                   <div key={step.id} className="flex items-center gap-3">
@@ -146,7 +147,7 @@ export default function BlockDetailPanel({
         )}
 
         <div className="flex items-center gap-3 flex-wrap">
-          <StatusBadge status={(data.status as 'pending' | 'done' | 'missed' | 'active')} size="md" />
+          <StatusBadge status={block.status as 'pending' | 'done' | 'missed' | 'active'} size="md" />
           <span className={`px-3 py-1.5 text-xs font-semibold rounded-full border ${typeColors[block.type] || typeColors.task}`}>
             {typeLabels[block.type] || block.type}
           </span>
@@ -188,7 +189,7 @@ export default function BlockDetailPanel({
             Progreso
           </h4>
           <ProgressIndicator
-            value={isWorkflow ? workflowProgress : ((data.status as string) === 'done' ? 100 : 0)}
+            value={isWorkflow ? workflowProgress : (block.status === 'done' ? 100 : 0)}
             size="md"
             showLabel
             color={isWorkflow ? 'emerald' : 'indigo'}
@@ -225,22 +226,19 @@ export default function BlockDetailPanel({
 
       <div className="p-5 border-t border-slate-100 bg-slate-50/50">
         <button
-          onClick={() => onMarkDone?.(block)}
-          disabled={data.status === 'done'}
+          onClick={async () => {
+            const newStatus = block.status === 'done' ? 'pending' : 'done';
+            const updated = await api.blocks.update(block.id, { status: newStatus });
+            onMarkDone?.(transformBlock(updated));
+          }}
           className={`w-full py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 ${
-            data.status === 'done'
-              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+            block.status === 'done'
+              ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-200'
               : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-200 hover:shadow-xl hover:shadow-indigo-300'
           }`}
         >
-          {data.status === 'done' ? (
-            <>
-              <Check className="w-5 h-5" />
-              Completado
-            </>
-          ) : (
-            'Marcar como Completado'
-          )}
+          <Check className="w-5 h-5" />
+          {block.status === 'done' ? 'Volver a Pendiente' : 'Marcar como Completado'}
         </button>
       </div>
     </div>

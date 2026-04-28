@@ -249,6 +249,14 @@ export default function Dashboard() {
                 allBlocks={selectedEntity?.blocks || []}
                 history={history}
                 onClose={() => setSelectedBlock(null)}
+                onMarkDone={(updatedBlock) => {
+                  setEntities(prev => prev.map(e => 
+                    e.id === selectedEntity?.id 
+                      ? { ...e, blocks: e.blocks.map(b => b.id === updatedBlock.id ? updatedBlock : b) }
+                      : e
+                  ));
+                  setSelectedBlock(updatedBlock);
+                }}
               />
             </div>
           )}

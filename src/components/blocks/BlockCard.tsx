@@ -82,7 +82,7 @@ export default function BlockCard({ block, isSelected = false, onClick, onEdit }
               <Pencil className="w-4 h-4" />
             </button>
           )}
-          <StatusBadge status={(data.status as 'pending' | 'done' | 'missed' | 'active')} size="sm" />
+          <StatusBadge status={block.status as 'pending' | 'done' | 'missed' | 'active'} size="sm" />
         </div>
       </div>
 
@@ -101,13 +101,13 @@ export default function BlockCard({ block, isSelected = false, onClick, onEdit }
         <ArrowRight className={`w-4 h-4 text-slate-400 transition-transform ${isSelected ? 'translate-x-1 text-indigo-500' : ''}`} />
       </div>
 
-      {(data.status as string) === 'pending' && (
+      {block.status === 'pending' && (
         <div className="mt-4">
           <ProgressIndicator value={0} size="sm" color="indigo" />
         </div>
       )}
 
-      {block.type === 'workflow' && block.data.status === 'done' && (
+      {block.type === 'workflow' && block.status === 'done' && (
         <div className="mt-4">
           <ProgressIndicator value={100} size="sm" color="emerald" showLabel />
         </div>
