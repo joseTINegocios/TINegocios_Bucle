@@ -1,12 +1,16 @@
 'use client';
 
-import { Entity } from '@/types';
+import { Entity, Block, History } from '@/types';
+import EntityOverdueWidget from './EntityOverdueWidget';
 import { Plane, Pill, Wallet, Home, UtensilsCrossed, MapPin, Pencil, Trash2 } from 'lucide-react';
 
 interface EntityHeaderProps {
   entity: Entity;
+  blocks?: Block[];
+  history?: History[];
   onEdit?: (entity: Entity) => void;
   onDelete?: (entity: Entity) => void;
+  onOverdueClick?: (blocks: Block[]) => void;
 }
 
 const categoryIcons: Record<string, { icon: React.ComponentType<{ className?: string; size?: number }>; gradient: string }> = {
@@ -18,7 +22,7 @@ const categoryIcons: Record<string, { icon: React.ComponentType<{ className?: st
   default: { icon: MapPin, gradient: 'from-indigo-100 to-purple-100' },
 };
 
-export default function EntityHeader({ entity, onEdit, onDelete }: EntityHeaderProps) {
+export default function EntityHeader({ entity, blocks = [], history = [], onEdit, onDelete, onOverdueClick }: EntityHeaderProps) {
   const config = categoryIcons[entity.type] || categoryIcons.default;
   const IconComponent = config.icon;
 
@@ -62,6 +66,13 @@ export default function EntityHeader({ entity, onEdit, onDelete }: EntityHeaderP
               ))}
             </div>
           )}
+        </div>
+        <div className="w-64">
+          <EntityOverdueWidget
+            blocks={blocks}
+            history={history}
+            onClick={onOverdueClick}
+          />
         </div>
       </div>
     </div>

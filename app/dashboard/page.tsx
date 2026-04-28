@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { Entity, Block, History } from '@/types';
+import { Entity, Block, History, getOverdueBlocks } from '@/types';
+import EntityOverdueWidget from '@/components/entities/EntityOverdueWidget';
 import { categoriesApi } from '@/lib/endpoints/categories';
 import { entitiesApi } from '@/lib/endpoints/entities';
 import { historyApi } from '@/lib/endpoints/history';
@@ -24,6 +25,7 @@ export default function Dashboard() {
   const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
   const [editingCategory, setEditingCategory] = useState<{ id: string; name: string; icon: string } | null>(null);
   const [history, setHistory] = useState<History[]>([]);
+  const [showOverdueOnly, setShowOverdueOnly] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -180,24 +182,58 @@ export default function Dashboard() {
         <div className="flex-1 flex overflow-hidden">
           <div className={`flex-1 overflow-y-auto ${selectedBlock ? 'mr-96' : ''}`}>
             {selectedEntity ? (
-              <div className="p-6 space-y-6">
-                <EntityHeader 
-                entity={selectedEntity} 
-                onEdit={(entity) => setEditingEntity(entity)}
-                onDelete={(entity) => {
-                  if (confirm(`¿Eliminar "${entity.name}" y todos sus bloques asociados?`)) {
-                    setEditingEntity(entity);
-                  }
-                }}
-              />
+<div className="p-6 space-y-6">
+          <EntityHeader
+            entity={selectedEntity}
+            blocks={selectedEntity.blocks || []}
+            history={history}
+            onEdit={(entity) => setEditingEntity(entity)}
+            onDelete={(entity) => {
+              if (confirm(`¿Eliminar "${entity.name}" y todos sus bloques asociados?`)) {
+                setEditingEntity(entity);
+              }
+            }}
+            onOverdueClick={() => setShowOverdueOnly(true)}
+          />
 
-                <div className="bg-white rounded-xl border border-gray-200 p-6">
-                  <div className="flex items-center justify-center">
-                    <ProgressIndicator value={progress} size="lg" showLabel />
-                  </div>
-                </div>
+          <div className="bg-white rounded-xl border border-gray-200 p-6">
+            <div className="flex items-center justify-center">
+              <ProgressIndicator value={progress} size="lg" showLabel />
+            </div>
+</div>
 
-                {pendingBlocks.length > 0 && (
+          {showOverdueOnly && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-medium text-amber-600 uppercase tracking-wide">Tareas Vencidas</h3>
+              <button
+                onClick={() => setShowOverdueOnly(false)}
+                className="text-xs text-slate-500 hover:text-slate-700"
+              >
+                Ver todas
+              </button>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+              {selectedEntity?.blocks
+                .filter(b => {
+                  const overdueBlocks = getOverdueBlocks(selectedEntity.blocks, history);
+                  return overdueBlocks.some(ob => ob.id === b.id);
+                })
+                .map((block) => (
+                  <BlockCard
+                    key={block.id}
+                    block={block}
+                    history={history}
+                    isSelected={selectedBlock?.id === block.id}
+                    onClick={() => setSelectedBlock(block.id === selectedBlock?.id ? null : block)}
+                    onEdit={() => setEditingBlock(block)}
+                  />
+                ))}
+            </div>
+          </div>
+        )}
+
+        {pendingBlocks.length > 0 && !showOverdueOnly && (
                   <div className="space-y-3">
                     <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Tareas Activas ({pendingBlocks.length})</h3>
                     <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">

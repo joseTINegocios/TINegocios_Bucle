@@ -496,21 +496,50 @@ export function getBlockStatus(
   now: Date
 ): 'pending' | 'done' | 'missed' {
   if (!block.schedule) return 'pending';
-  
+
   const pastExecutions = getPastExecutions(block.schedule, now, 1);
   if (pastExecutions.length === 0) return 'pending';
-  
+
   const lastExecution = pastExecutions[0];
-  
+
   const doneRecord = historyRecords.find(
     h => h.blockId === block.id && h.status === 'done' && isSameDay(h.scheduledDate, lastExecution)
   );
   if (doneRecord) return 'done';
-  
+
   const missedRecord = historyRecords.find(
     h => h.blockId === block.id && h.status === 'missed' && isSameDay(h.scheduledDate, lastExecution)
   );
   if (missedRecord) return 'missed';
-  
+
   return 'pending';
+}
+
+export function getOverdueBlocks(
+  blocks: Block[],
+  historyRecords: History[],
+  now: Date = new Date()
+): Block[] {
+  const overdueBlockIds = new Set<string>();
+
+  for (const block of blocks) {
+    if (!block.schedule) continue;
+
+    const pastExecutions = getPastExecutions(block.schedule, now, 30);
+    if (pastExecutions.length === 0) continue;
+
+    const blockHistory = historyRecords.filter(h => h.blockId === block.id);
+
+    for (const execDate of pastExecutions) {
+      const hasDone = blockHistory.some(
+        h => h.status === 'done' && isSameDay(h.scheduledDate, execDate)
+      );
+      if (!hasDone) {
+        overdueBlockIds.add(block.id);
+        break;
+      }
+    }
+  }
+
+  return blocks.filter(b => overdueBlockIds.has(b.id));
 }
