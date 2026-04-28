@@ -459,8 +459,10 @@ export function getPastExecutions(
       let currentTime = iterStart.getTime();
       const nowTime = now.getTime();
 
-      while (currentTime < nowTime && executions.length < limit) {
-        executions.push(new Date(currentTime));
+      while (currentTime <= nowTime && executions.length < limit) {
+        if (!effectiveStart || currentTime >= effectiveStart.getTime()) {
+          executions.push(new Date(currentTime));
+        }
         currentTime += intervalMs;
       }
       break;
@@ -475,15 +477,15 @@ export function getPastExecutions(
       validDays.sort((a, b) => a - b);
       const { hours, minutes } = parseTime(schedule.time);
 
-      const iterDate = new Date(effectiveStart || now);
-      if (!effectiveStart) {
-        iterDate.setDate(now.getDate() - 7);
-      }
+      const iterDate = new Date(now);
+      iterDate.setDate(now.getDate() - 7);
       iterDate.setHours(hours, minutes, 0, 0);
 
-      while (iterDate < now && executions.length < limit) {
+      while (iterDate <= now && executions.length < limit) {
         if (validDays.includes(iterDate.getDay())) {
-          executions.push(new Date(iterDate));
+          if (!effectiveStart || iterDate >= effectiveStart) {
+            executions.push(new Date(iterDate));
+          }
         }
         iterDate.setDate(iterDate.getDate() + 1);
       }

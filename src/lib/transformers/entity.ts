@@ -14,6 +14,7 @@ export function transformEntity(apiEnt: ApiEntity): Entity {
 }
 
 export function transformBlock(apiBlock: ApiBlock): Block {
+  const schedule = apiBlock.schedule as unknown as Schedule;
   return {
     id: apiBlock._id,
     title: apiBlock.title || '',
@@ -22,6 +23,9 @@ export function transformBlock(apiBlock: ApiBlock): Block {
     parentBlockId: apiBlock.parentBlockId,
     type: apiBlock.type || 'task',
     data: apiBlock.data || {},
-    schedule: (apiBlock.schedule as unknown as Schedule) || null,
+    schedule: schedule ? {
+      ...schedule,
+      startDate: schedule.startDate ? new Date(schedule.startDate as unknown as string) : undefined,
+    } : null,
   };
 }
