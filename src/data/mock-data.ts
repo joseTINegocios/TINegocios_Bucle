@@ -222,15 +222,7 @@ export async function getCategoryById(categoryId: string): Promise<Category | nu
 }
 
 export async function getHistory(): Promise<History[]> {
-  const hist = await historyApi.getAll();
-  return hist.map(h => ({
-    id: h._id,
-    entityId: h.entityId,
-    blockId: h.blockId,
-    date: new Date(h.date),
-    status: h.status,
-    note: h.note,
-  }));
+  return historyApi.getAll();
 }
 
 export interface CreateScheduleInput {

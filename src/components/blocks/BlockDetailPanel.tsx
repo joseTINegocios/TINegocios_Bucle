@@ -1,7 +1,8 @@
 'use client';
 
-import { Block, History, getTimeUntilNextExecution, formatTimeRemaining } from '@/types';
+import { Block, History, getTimeUntilNextExecution, formatTimeRemaining, getPastExecutions, getBlockStatus } from '@/types';
 import { blocksApi } from '@/lib/endpoints/blocks';
+import { historyApi } from '@/lib/endpoints/history';
 import { transformBlock } from '@/lib/api';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
@@ -19,6 +20,7 @@ interface BlockDetailPanelProps {
   history?: History[];
   onMarkDone?: (block: Block) => void;
   onClose?: () => void;
+  onRefreshHistory?: () => void;
 }
 
 export default function BlockDetailPanel({
@@ -27,6 +29,7 @@ export default function BlockDetailPanel({
   history = [],
   onMarkDone,
   onClose,
+  onRefreshHistory,
 }: BlockDetailPanelProps) {
   if (!block) {
     return null;
@@ -34,6 +37,12 @@ export default function BlockDetailPanel({
   
   const { title, data, schedule } = block;
   const blockHistory = history.filter((h) => h.blockId === block.id);
+  
+  const dynamicStatus = schedule 
+    ? getBlockStatus(block, blockHistory, new Date())
+    : 'pending';
+  
+  const displayStatus = dynamicStatus !== 'pending' ? dynamicStatus : block.status === 'done' ? 'done' : 'pending';
 
   const isWorkflow = block.type === 'workflow';
 
@@ -226,7 +235,7 @@ export default function BlockDetailPanel({
                   className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100"
                 >
                   <span className="text-sm text-slate-600">
-                    {new Date(h.date).toLocaleString('es-ES', {
+                    {new Date(h.scheduledDate).toLocaleString('es-ES', {
                       day: 'numeric',
                       month: 'short',
                       hour: '2-digit',
@@ -244,18 +253,36 @@ export default function BlockDetailPanel({
       <div className="p-5 border-t border-slate-100 bg-slate-50/50">
         <button
           onClick={async () => {
-            const newStatus = block.status === 'done' ? 'pending' : 'done';
-            const updated = await blocksApi.update(block.id, { status: newStatus });
-            onMarkDone?.(transformBlock(updated));
+            if (schedule) {
+              const pastExecs = getPastExecutions(schedule, new Date(), 1);
+              const scheduledDate = pastExecs.length > 0 ? pastExecs[0] : new Date();
+              await historyApi.create({
+                entityId: block.entityId,
+                blockId: block.id,
+                status: 'done',
+                scheduledDate: scheduledDate.toISOString(),
+                executedAt: new Date().toISOString(),
+              });
+            } else {
+              const now = new Date();
+              await historyApi.create({
+                entityId: block.entityId,
+                blockId: block.id,
+                status: 'done',
+                scheduledDate: now.toISOString(),
+                executedAt: now.toISOString(),
+              });
+            }
+            onRefreshHistory?.();
           }}
           className={`w-full py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 ${
-            block.status === 'done'
+            displayStatus === 'done'
               ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-200'
               : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-200 hover:shadow-xl hover:shadow-indigo-300'
           }`}
         >
           <Check className="w-5 h-5" />
-          {block.status === 'done' ? 'Volver a Pendiente' : 'Marcar como Completado'}
+          {displayStatus === 'done' ? 'Completado' : 'Marcar como Completado'}
         </button>
       </div>
     </div>

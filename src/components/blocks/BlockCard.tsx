@@ -1,6 +1,6 @@
 'use client';
 
-import { Block } from '@/types';
+import { Block, History, getTimeUntilNextExecution, formatTimeRemaining, getBlockStatus } from '@/types';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
 import { Calendar, Clock, Repeat, ArrowRight, Pencil } from 'lucide-react';
@@ -13,13 +13,19 @@ function formatDateLocal(date: Date): string {
 
 interface BlockCardProps {
   block: Block;
+  history?: History[];
   isSelected?: boolean;
   onClick?: () => void;
   onEdit?: () => void;
 }
 
-export default function BlockCard({ block, isSelected = false, onClick, onEdit }: BlockCardProps) {
+export default function BlockCard({ block, history = [], isSelected = false, onClick, onEdit }: BlockCardProps) {
   const { title, data, schedule } = block;
+  
+  const blockHistory = history.filter((h) => h.blockId === block.id);
+  const dynamicStatus = schedule 
+    ? getBlockStatus(block, blockHistory, new Date())
+    : (block.status as 'pending' | 'done' | 'missed');
 
   const getScheduleLabel = () => {
     if (!schedule) return null;
@@ -88,7 +94,7 @@ export default function BlockCard({ block, isSelected = false, onClick, onEdit }
               <Pencil className="w-4 h-4" />
             </button>
           )}
-          <StatusBadge status={block.status as 'pending' | 'done' | 'missed' | 'active'} size="sm" />
+          <StatusBadge status={dynamicStatus} size="sm" />
         </div>
       </div>
 

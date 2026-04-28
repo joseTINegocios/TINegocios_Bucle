@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { Entity, Block } from '@/types';
+import { Entity, Block, History } from '@/types';
 import { categoriesApi } from '@/lib/endpoints/categories';
 import { entitiesApi } from '@/lib/endpoints/entities';
 import { historyApi } from '@/lib/endpoints/history';
@@ -23,28 +23,34 @@ export default function Dashboard() {
   const [editingBlock, setEditingBlock] = useState<Block | null>(null);
   const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
   const [editingCategory, setEditingCategory] = useState<{ id: string; name: string; icon: string } | null>(null);
-  const [history, setHistory] = useState<{ id: string; entityId: string; blockId: string; date: Date; status: 'done' | 'missed' }[]>([]);
+  const [history, setHistory] = useState<History[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function loadData() {
-      try {
-        const [cats, ents, hist] = await Promise.all([
-          categoriesApi.getAll(),
-          entitiesApi.getAll(),
-          historyApi.getAll(),
-        ]);
-        setCategories(cats.map(transformCategory));
-        setEntities(ents.map(transformEntity));
-        setHistory(hist.map(h => ({ id: h._id, entityId: h.entityId, blockId: h.blockId, date: new Date(h.date), status: h.status })));
-      } catch (e) {
-        console.error('Failed to load data:', e);
-      } finally {
-        setLoading(false);
-      }
-    }
     loadData();
   }, []);
+
+  async function loadData() {
+    try {
+      const [cats, ents, hist] = await Promise.all([
+        categoriesApi.getAll(),
+        entitiesApi.getAll(),
+        historyApi.getAll(),
+      ]);
+      setCategories(cats.map(transformCategory));
+      setEntities(ents.map(transformEntity));
+      setHistory(hist);
+    } catch (e) {
+      console.error('Failed to load data:', e);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const refreshHistory = async () => {
+    const hist = await historyApi.getAll();
+    setHistory(hist);
+  };
 
   const handleEntityCreated = (entity: Entity) => {
     setEntities(prev => [...prev, entity]);
@@ -199,6 +205,7 @@ export default function Dashboard() {
                         <BlockCard
                           key={block.id}
                           block={block}
+                          history={history}
                           isSelected={selectedBlock?.id === block.id}
                           onClick={() => setSelectedBlock(block.id === selectedBlock?.id ? null : block)}
                           onEdit={() => setEditingBlock(block)}
@@ -216,6 +223,7 @@ export default function Dashboard() {
                         <BlockCard
                           key={block.id}
                           block={block}
+                          history={history}
                           isSelected={selectedBlock?.id === block.id}
                           onClick={() => setSelectedBlock(block.id === selectedBlock?.id ? null : block)}
                           onEdit={() => setEditingBlock(block)}
@@ -240,11 +248,11 @@ export default function Dashboard() {
                             <div className="flex items-center gap-3">
                               <span className="w-2 h-2 rounded-full bg-indigo-600" />
                               <div>
-                                <p className="text-sm font-medium text-gray-800">
-                                  {(block?.data.title as string) || 'Bloque desconocido'}
-                                </p>
+<p className="text-sm font-medium text-gray-800">
+                                        {(block?.title as string) || 'Bloque desconocido'}
+                                      </p>
                                 <p className="text-xs text-gray-500">
-                                  {new Date(h.date).toLocaleString()}
+                                  {new Date(h.scheduledDate).toLocaleString()}
                                 </p>
                               </div>
                             </div>
@@ -270,23 +278,25 @@ export default function Dashboard() {
 
           {selectedBlock && (
             <div className="w-96 border-l border-gray-200 fixed right-0 top-0 bottom-0">
-              <BlockDetailPanel
-                block={selectedBlock}
-                allBlocks={selectedEntity?.blocks || []}
-                history={history}
-                onClose={() => setSelectedBlock(null)}
-                onMarkDone={(updatedBlock) => {
-                  setEntities(prev => prev.map(e => 
-                    e.id === selectedEntity?.id 
-                      ? { ...e, blocks: e.blocks.map(b => b.id === updatedBlock.id ? updatedBlock : b) }
-                      : e
-                  ));
-                  if (selectedEntity) {
-                    setSelectedEntity({ ...selectedEntity, blocks: selectedEntity.blocks.map(b => b.id === updatedBlock.id ? updatedBlock : b) });
-                  }
-                  setSelectedBlock(updatedBlock);
-                }}
-              />
+<BlockDetailPanel
+                  block={selectedBlock}
+                  allBlocks={selectedEntity?.blocks || []}
+                  history={history}
+                  onClose={() => setSelectedBlock(null)}
+                  onRefreshHistory={refreshHistory}
+                  onMarkDone={(updatedBlock) => {
+                    refreshHistory();
+                    setEntities(prev => prev.map(e =>
+                      e.id === selectedEntity?.id
+                        ? { ...e, blocks: e.blocks.map(b => b.id === updatedBlock.id ? updatedBlock : b) }
+                        : e
+                    ));
+                    if (selectedEntity) {
+                      setSelectedEntity({ ...selectedEntity, blocks: selectedEntity.blocks.map(b => b.id === updatedBlock.id ? updatedBlock : b) });
+                    }
+                    setSelectedBlock(null);
+                  }}
+                />
             </div>
           )}
         </div>

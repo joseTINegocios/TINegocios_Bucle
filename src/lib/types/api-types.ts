@@ -29,7 +29,8 @@ export interface ApiHistory {
   _id: string;
   entityId: string;
   blockId: string;
-  date: string;
+  scheduledDate: string;
+  executedAt?: string;
   status: 'done' | 'missed';
-  note?: Record<string, unknown>;
+  note?: string;
 }
