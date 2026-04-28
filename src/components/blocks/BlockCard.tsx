@@ -5,6 +5,12 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
 import { Calendar, Clock, Repeat, ArrowRight, Pencil } from 'lucide-react';
 
+function formatDateLocal(date: Date): string {
+  const day = date.getDate();
+  const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  return `${day} ${months[date.getMonth()]}`;
+}
+
 interface BlockCardProps {
   block: Block;
   isSelected?: boolean;
@@ -20,7 +26,7 @@ export default function BlockCard({ block, isSelected = false, onClick, onEdit }
     switch (schedule.type) {
       case 'fixed':
         return schedule.date
-          ? { icon: Calendar, text: new Date(schedule.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) }
+          ? { icon: Calendar, text: formatDateLocal(new Date(schedule.date as unknown as string)) }
           : schedule.time
           ? { icon: Clock, text: `A las ${schedule.time}` }
           : { icon: Calendar, text: 'Fecha fija' };

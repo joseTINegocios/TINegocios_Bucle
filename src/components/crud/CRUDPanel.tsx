@@ -499,10 +499,24 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
   const [newDataValue, setNewDataValue] = useState('');
 
   const [scheduleType, setScheduleType] = useState<'fixed' | 'interval' | 'weekly'>(block?.schedule?.type as 'fixed' | 'interval' | 'weekly' || 'fixed');
-  const [scheduleDate, setScheduleDate] = useState(block?.schedule?.date ? new Date(block.schedule.date as unknown as string).toISOString().split('T')[0] : '');
+  const [scheduleDate, setScheduleDate] = useState(() => {
+    if (!block?.schedule?.date) return '';
+    const d = new Date(block.schedule.date as unknown as string);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  });
   const [scheduleTime, setScheduleTime] = useState(block?.schedule?.time || '');
   const [scheduleIntervalHours, setScheduleIntervalHours] = useState(block?.schedule?.intervalHours?.toString() || '');
-  const [scheduleStartDate, setScheduleStartDate] = useState(block?.schedule?.startDate ? new Date(block.schedule.startDate as unknown as string).toISOString().split('T')[0] : '');
+  const [scheduleStartDate, setScheduleStartDate] = useState(() => {
+    if (!block?.schedule?.startDate) return '';
+    const d = new Date(block.schedule.startDate as unknown as string);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  });
   const [scheduleStartTime, setScheduleStartTime] = useState(block?.schedule?.time || '');
   const [scheduleDays, setScheduleDays] = useState<string[]>(block?.schedule?.daysOfWeek || []);
   const [scheduleExpanded, setScheduleExpanded] = useState(!!block?.schedule);

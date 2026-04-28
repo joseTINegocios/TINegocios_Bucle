@@ -6,6 +6,12 @@ import StatusBadge from '@/components/ui/StatusBadge';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
 import { X, Calendar, Clock, Repeat, Check, History as HistoryIcon, DollarSign, Tag, ChevronRight } from 'lucide-react';
 
+function formatDateLong(date: Date): string {
+  const day = date.getDate();
+  const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  return `${day} de ${months[date.getMonth()]} de ${date.getFullYear()}`;
+}
+
 interface BlockDetailPanelProps {
   block: Block | null;
   allBlocks?: Block[];
@@ -48,7 +54,7 @@ export default function BlockDetailPanel({
         return {
           icon: Calendar,
           text: schedule.date
-            ? `Vence: ${new Date(schedule.date).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}`
+            ? `Vence: ${formatDateLong(new Date(schedule.date as unknown as string))}`
             : schedule.time
             ? `A las ${schedule.time}`
             : 'Fecha fija',
