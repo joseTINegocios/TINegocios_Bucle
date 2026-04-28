@@ -13,6 +13,8 @@ export interface Schedule {
 
 export interface Block {
   id: string;
+  title: string;
+  status: string;
   entityId: string;
   parentBlockId?: string | null;
   type: string;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Category, Entity, Block } from '@/types';
 import { api, transformBlock } from '@/lib/api';
 import {
@@ -13,7 +13,7 @@ const categoryIconOptions = ['✈️', '💊', '💰', '🏠', '🏪', '🚗', '
 interface CRUDPanelProps {
   categories: Category[];
   selectedEntity?: Entity | null;
-  selectedBlock?: Block | null;
+  editingBlock?: Block | null;
   onEntityCreated?: (entity: Entity) => void;
   onEntityUpdated?: (entity: Entity) => void;
   onEntityDeleted?: (entityId: string) => void;
@@ -23,12 +23,13 @@ interface CRUDPanelProps {
   onCategoryCreated?: (category: Category) => void;
   onCategoryUpdated?: (category: Category) => void;
   onCategoryDeleted?: (categoryId: string) => void;
+  onEditModeClose?: () => void;
 }
 
 export default function CRUDPanel({
   categories,
   selectedEntity,
-  selectedBlock,
+  editingBlock: initialEditingBlock,
   onEntityCreated,
   onEntityUpdated,
   onEntityDeleted,
@@ -38,24 +39,19 @@ export default function CRUDPanel({
   onCategoryCreated,
   onCategoryUpdated,
   onCategoryDeleted,
+  onEditModeClose,
 }: CRUDPanelProps) {
   const [activeTab, setActiveTab] = useState<'category' | 'entity' | 'block' | null>(null);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
-  const [editingBlock, setEditingBlock] = useState<Block | null>(null);
+  const [localEditingBlock, setLocalEditingBlock] = useState<Block | null>(null);
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
+  
+  const blockToEdit = initialEditingBlock ?? localEditingBlock;
+  const isBlockTabActive = activeTab === 'block' || !!initialEditingBlock;
   const [newCategories, setNewCategories] = useState<Category[]>([]);
 
   const allCategories = [...categories, ...newCategories];
-
-  useEffect(() => {
-    if (selectedBlock) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setEditingBlock(selectedBlock);
-       
-      setActiveTab('block');
-    }
-  }, [selectedBlock]);
 
   const showMessage = (type: 'success' | 'error', text: string) => {
     setMessage({ type, text });
@@ -66,7 +62,8 @@ export default function CRUDPanel({
     setActiveTab(null);
     setEditingCategory(null);
     setEditingEntity(null);
-    setEditingBlock(null);
+    setLocalEditingBlock(null);
+    onEditModeClose?.();
   };
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -83,7 +80,7 @@ export default function CRUDPanel({
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const startEditBlock = (block: Block) => {
-    setEditingBlock(block);
+    setLocalEditingBlock(block);
     setActiveTab('block');
   };
 
@@ -226,15 +223,15 @@ export default function CRUDPanel({
         />
       )}
 
-      {activeTab === 'block' && selectedEntity && (
+      {isBlockTabActive && selectedEntity && (
         <BlockForm
-          block={editingBlock}
+          block={blockToEdit}
           entity={selectedEntity}
           onClose={closePanel}
           onSubmit={async (updatedBlock) => {
-            if (editingBlock) {
+            if (blockToEdit) {
               showMessage('success', 'Bloque actualizado');
-              onBlockUpdated?.(updatedBlock || editingBlock);
+              onBlockUpdated?.(updatedBlock || blockToEdit);
               closePanel();
             } else {
               showMessage('success', 'Bloque creado');
@@ -242,9 +239,9 @@ export default function CRUDPanel({
               closePanel();
             }
           }}
-          onDelete={editingBlock ? async () => {
+          onDelete={blockToEdit ? async () => {
             try {
-              const blockId = editingBlock.id;
+              const blockId = blockToEdit.id;
               if (!blockId || blockId === '') {
                 showMessage('error', 'ID de bloque inválida');
                 return;
@@ -489,7 +486,7 @@ interface BlockFormProps {
 
 function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProps) {
   const [blockType, setBlockType] = useState(block?.type || 'task');
-  const [title, setTitle] = useState(block?.data?.title as string || '');
+  const [title, setTitle] = useState(block?.title || '');
   const [description, setDescription] = useState(block?.data?.description as string || '');
   const [extraData, setExtraData] = useState<Record<string, string>>(() => {
     if (!block?.data) return {};
@@ -584,11 +581,11 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
       if (isEditing && block) {
         const blockId = block.id;
         const updated = await api.blocks.update(blockId, {
+          title: title.trim(),
+          status: block.status || 'pending',
           type: 'workflow',
           data: {
-            title: title.trim(),
             description: description.trim(),
-            status: block.data?.status || 'pending',
             steps: workflowSteps,
           },
           schedule: buildSchedule(),
@@ -597,11 +594,11 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
       } else {
         const workflowBlock = await api.blocks.create({
           entityId,
+          title: title.trim(),
+          status: 'pending',
           type: 'workflow',
           data: {
-            title: title.trim(),
             description: description.trim(),
-            status: 'pending',
           },
           schedule: buildSchedule(),
           parentBlockId: null,
@@ -614,9 +611,9 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
         for (const step of workflowSteps) {
           await api.blocks.create({
             entityId,
+            title: step.title.trim(),
             type: 'step',
             data: {
-              title: step.title.trim(),
               description: step.description.trim(),
               status: 'pending',
             },
@@ -627,9 +624,7 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
       }
     } else {
       const blockData = {
-        title: title.trim(),
         description: description.trim(),
-        status: block?.data?.status || 'pending',
         ...extraData,
       };
 
@@ -637,9 +632,7 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
         const blockId = block.id;
         
         const finalBlockData = {
-          title: title.trim(),
           description: description.trim(),
-          status: block?.data?.status || 'pending',
           ...extraData,
         };
         
@@ -648,6 +641,8 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
           return;
         }
         const updated = await api.blocks.update(blockId, {
+          title: title.trim(),
+          status: block.status || 'pending',
           type: blockType,
           data: finalBlockData,
           schedule: buildSchedule(),
@@ -656,6 +651,8 @@ function BlockForm({ block, entity, onClose, onSubmit, onDelete }: BlockFormProp
       } else {
         await api.blocks.create({
           entityId: entity.id,
+          title: title.trim(),
+          status: 'pending',
           type: blockType,
           data: blockData,
           schedule: buildSchedule(),

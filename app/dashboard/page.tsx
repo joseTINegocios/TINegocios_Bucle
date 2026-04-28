@@ -17,6 +17,7 @@ export default function Dashboard() {
   const [entities, setEntities] = useState<Entity[]>([]);
   const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
   const [selectedBlock, setSelectedBlock] = useState<Block | null>(null);
+  const [editingBlock, setEditingBlock] = useState<Block | null>(null);
   const [history, setHistory] = useState<{ id: string; entityId: string; blockId: string; date: Date; status: 'done' | 'missed' }[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -115,7 +116,8 @@ export default function Dashboard() {
           <CRUDPanel
             categories={categories}
             selectedEntity={selectedEntity}
-            selectedBlock={selectedBlock}
+            editingBlock={editingBlock}
+            onEditModeClose={() => setEditingBlock(null)}
             onEntityCreated={handleEntityCreated}
             onEntityUpdated={(entity) => {
               setEntities(prev => prev.map(e => e.id === entity.id ? entity : e));
@@ -173,7 +175,7 @@ export default function Dashboard() {
                           block={block}
                           isSelected={selectedBlock?.id === block.id}
                           onClick={() => setSelectedBlock(block.id === selectedBlock?.id ? null : block)}
-                          onEdit={() => setSelectedBlock(block)}
+                          onEdit={() => setEditingBlock(block)}
                         />
                       ))}
                     </div>
@@ -190,7 +192,7 @@ export default function Dashboard() {
                           block={block}
                           isSelected={selectedBlock?.id === block.id}
                           onClick={() => setSelectedBlock(block.id === selectedBlock?.id ? null : block)}
-                          onEdit={() => setSelectedBlock(block)}
+                          onEdit={() => setEditingBlock(block)}
                         />
                       ))}
                     </div>

@@ -9,6 +9,7 @@ interface BlockListSectionProps {
   icon?: string;
   selectedBlockId?: string | null;
   onBlockSelect?: (block: Block) => void;
+  onBlockEdit?: (block: Block) => void;
 }
 
 export default function BlockListSection({
@@ -17,6 +18,7 @@ export default function BlockListSection({
   icon = '📋',
   selectedBlockId,
   onBlockSelect,
+  onBlockEdit,
 }: BlockListSectionProps) {
   if (blocks.length === 0) return null;
 
@@ -36,6 +38,7 @@ export default function BlockListSection({
             block={block}
             isSelected={selectedBlockId === block.id}
             onClick={() => onBlockSelect?.(block)}
+            onEdit={onBlockEdit ? () => onBlockEdit(block) : undefined}
           />
         ))}
       </div>

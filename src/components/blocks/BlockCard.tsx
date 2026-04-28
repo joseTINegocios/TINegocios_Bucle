@@ -13,7 +13,7 @@ interface BlockCardProps {
 }
 
 export default function BlockCard({ block, isSelected = false, onClick, onEdit }: BlockCardProps) {
-  const { data, schedule } = block;
+  const { title, data, schedule } = block;
 
   const getScheduleLabel = () => {
     if (!schedule) return null;
@@ -65,7 +65,7 @@ export default function BlockCard({ block, isSelected = false, onClick, onEdit }
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <h4 className="font-semibold text-slate-800 truncate text-base">{(data.title as string) || ''}</h4>
+          <h4 className="font-semibold text-slate-800 truncate text-base">{title}</h4>
           {data.description !== undefined && (
             <p className="text-sm text-slate-500 mt-1.5 line-clamp-2 leading-relaxed">{(data.description as string) || ''}</p>
           )}

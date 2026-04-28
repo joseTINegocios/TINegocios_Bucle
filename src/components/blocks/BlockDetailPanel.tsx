@@ -23,8 +23,8 @@ export default function BlockDetailPanel({
   if (!block) {
     return null;
   }
-
-  const { data, schedule } = block;
+  
+  const { title, data, schedule } = block;
   const blockHistory = history.filter((h) => h.blockId === block.id);
 
   const isWorkflow = block.type === 'workflow';
@@ -109,7 +109,7 @@ export default function BlockDetailPanel({
 
       <div className="flex-1 overflow-y-auto p-5 space-y-5">
         <div>
-          <h3 className="text-xl font-bold text-slate-900">{(data.title as string) || ''}</h3>
+          <h3 className="text-xl font-bold text-slate-900">{title}</h3>
           {data.description !== undefined && (
             <p className="text-sm text-slate-500 mt-2 leading-relaxed">{(data.description as string) || ''}</p>
           )}
@@ -130,7 +130,7 @@ export default function BlockDetailPanel({
                       {isDone ? <Check className="w-3.5 h-3.5" /> : index + 1}
                     </div>
                     <span className={`flex-1 text-sm ${isDone ? 'text-emerald-600 line-through' : 'text-slate-700'}`}>
-                      {(step.data.title as string) || ''}
+                      {step.title}
                     </span>
                     {!isLast && (
                       <ChevronRight className="w-4 h-4 text-slate-300" />
