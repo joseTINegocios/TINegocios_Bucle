@@ -53,15 +53,21 @@ export default function BlockForm({ block, entity, onClose, onSubmit, onDelete }
   });
   const [scheduleTime, setScheduleTime] = useState(block?.schedule?.time || '');
   const [scheduleIntervalHours, setScheduleIntervalHours] = useState(block?.schedule?.intervalHours?.toString() || '');
-  const [scheduleStartDate, setScheduleStartDate] = useState(() => {
-    if (!block?.schedule?.startDate) return '';
-    const d = new Date(block.schedule.startDate as unknown as string);
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  });
-  const [scheduleStartTime, setScheduleStartTime] = useState(block?.schedule?.time || '');
+const [scheduleStartDate, setScheduleStartDate] = useState(() => {
+  if (!block?.schedule?.startDate) return '';
+  const d = new Date(block.schedule.startDate as unknown as string);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+});
+const [scheduleStartTime, setScheduleStartTime] = useState(() => {
+  if (!block?.schedule?.startDate) return '';
+  const d = new Date(block.schedule.startDate as unknown as string);
+  const hours = String(d.getHours()).padStart(2, '0');
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  return `${hours}:${minutes}`;
+});
   const [scheduleDays, setScheduleDays] = useState<string[]>(block?.schedule?.daysOfWeek || []);
   const [scheduleExpanded, setScheduleExpanded] = useState(!!block?.schedule);
   const [workflowSteps, setWorkflowSteps] = useState<{ title: string; description: string }[]>(
@@ -93,25 +99,33 @@ export default function BlockForm({ block, entity, onClose, onSubmit, onDelete }
     setWorkflowSteps(updated);
   };
 
-  const buildSchedule = () => {
-    if (!scheduleExpanded) return undefined;
-    return {
-      type: scheduleType,
-      date: scheduleType === 'fixed' && scheduleDate
-        ? new Date(scheduleDate + (scheduleTime ? 'T' + scheduleTime : ''))
-        : undefined,
-      time: scheduleType !== 'fixed' ? scheduleTime || undefined : undefined,
-      intervalHours: scheduleType === 'interval' && scheduleIntervalHours
-        ? parseInt(scheduleIntervalHours)
-        : undefined,
-      startDate: scheduleType === 'interval' && (scheduleStartDate || scheduleStartTime)
-        ? new Date((scheduleStartDate || new Date().toISOString().split('T')[0]) + (scheduleStartTime ? 'T' + scheduleStartTime : ''))
-        : undefined,
-      daysOfWeek: scheduleType === 'weekly' && scheduleDays.length > 0
-        ? scheduleDays
-        : undefined,
-    };
+const buildSchedule = () => {
+  if (!scheduleExpanded) return undefined;
+
+  let startDateValue: Date | undefined;
+  if (scheduleType === 'interval' || scheduleType === 'weekly') {
+    if (scheduleStartDate || scheduleStartTime) {
+      startDateValue = new Date((scheduleStartDate || new Date().toISOString().split('T')[0]) + (scheduleStartTime ? 'T' + scheduleStartTime : ':00'));
+    } else {
+      startDateValue = new Date();
+    }
+  }
+
+  return {
+    type: scheduleType,
+    date: scheduleType === 'fixed' && scheduleDate
+    ? new Date(scheduleDate + (scheduleTime ? 'T' + scheduleTime : ''))
+    : undefined,
+    time: scheduleType !== 'fixed' ? scheduleTime || undefined : undefined,
+    intervalHours: scheduleType === 'interval' && scheduleIntervalHours
+    ? parseInt(scheduleIntervalHours)
+    : undefined,
+    daysOfWeek: scheduleType === 'weekly' && scheduleDays.length > 0
+    ? scheduleDays
+    : undefined,
+    startDate: startDateValue,
   };
+};
 
   const handleSubmit = async () => {
     if (!title.trim()) return;
@@ -123,47 +137,50 @@ export default function BlockForm({ block, entity, onClose, onSubmit, onDelete }
 
       if (isEditing && block) {
         const blockId = block.id;
-        const updated = await blocksApi.update(blockId, {
-          title: title.trim(),
-          status: block.status || 'pending',
-          type: 'workflow',
-          data: {
-            description: description.trim(),
-            steps: workflowSteps,
-          },
-          schedule: buildSchedule(),
-        });
+const updated = await blocksApi.update(blockId, {
+      title: title.trim(),
+      status: block.status || 'pending',
+      type: 'workflow',
+      data: {
+        description: description.trim(),
+        steps: workflowSteps,
+      },
+      schedule: buildSchedule(),
+      
+    });
         onSubmit?.(transformBlock(updated));
       } else {
-        const workflowBlock = await blocksApi.create({
-          entityId,
-          title: title.trim(),
-          status: 'pending',
-          type: 'workflow',
-          data: {
-            description: description.trim(),
-          },
-          schedule: buildSchedule(),
-          parentBlockId: null,
-        });
+const workflowBlock = await blocksApi.create({
+      entityId,
+      title: title.trim(),
+      status: 'pending',
+      type: 'workflow',
+      data: {
+        description: description.trim(),
+      },
+      schedule: buildSchedule(),
+      
+      parentBlockId: null,
+    });
 
         if (!workflowBlock) return;
 
         onSubmit?.();
 
-        for (const step of workflowSteps) {
-          await blocksApi.create({
-            entityId,
-            title: step.title.trim(),
-            type: 'step',
-            data: {
-              description: step.description.trim(),
-              status: 'pending',
-            },
-            schedule: buildSchedule(),
-            parentBlockId: workflowBlock._id,
-          });
-        }
+for (const step of workflowSteps) {
+      await blocksApi.create({
+        entityId,
+        title: step.title.trim(),
+        type: 'step',
+        data: {
+          description: step.description.trim(),
+          status: 'pending',
+        },
+        schedule: buildSchedule(),
+        
+        parentBlockId: workflowBlock._id,
+      });
+    }
       }
     } else {
       const dataFields = extraDataFields.length > 0 
@@ -181,23 +198,25 @@ export default function BlockForm({ block, entity, onClose, onSubmit, onDelete }
         
         if (!blockId || blockId === '') return;
         
-        const updated = await blocksApi.update(blockId, {
-          title: title.trim(),
-          status: (block?.status) || 'pending',
-          type: blockType,
-          data: blockPayload,
-          schedule: buildSchedule(),
-        });
+const updated = await blocksApi.update(blockId, {
+      title: title.trim(),
+      status: (block?.status) || 'pending',
+      type: blockType,
+      data: blockPayload,
+      schedule: buildSchedule(),
+      
+    });
         onSubmit?.(transformBlock(updated));
       } else {
-        await blocksApi.create({
-          entityId: entity.id,
-          title: title.trim(),
-          status: 'pending',
-          type: blockType,
-          data: blockPayload,
-          schedule: buildSchedule(),
-        });
+await blocksApi.create({
+      entityId: entity.id,
+      title: title.trim(),
+      status: 'pending',
+      type: blockType,
+      data: blockPayload,
+      schedule: buildSchedule(),
+      
+    });
         onSubmit?.();
       }
     }

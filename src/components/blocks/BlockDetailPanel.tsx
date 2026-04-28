@@ -1,6 +1,6 @@
 'use client';
 
-import { Block, History, getTimeUntilNextExecution, formatTimeRemaining, getPastExecutions, getBlockStatus } from '@/types';
+import { Block, History, getTimeUntilNextExecution, formatTimeRemaining, getPastExecutions, getBlockStatus, isSameDay } from '@/types';
 import { blocksApi } from '@/lib/endpoints/blocks';
 import { historyApi } from '@/lib/endpoints/history';
 import { transformBlock } from '@/lib/api';
@@ -35,14 +35,10 @@ export default function BlockDetailPanel({
     return null;
   }
   
-  const { title, data, schedule } = block;
-  const blockHistory = history.filter((h) => h.blockId === block.id);
-  
-  const dynamicStatus = schedule 
-    ? getBlockStatus(block, blockHistory, new Date())
-    : 'pending';
-  
-  const displayStatus = dynamicStatus !== 'pending' ? dynamicStatus : block.status === 'done' ? 'done' : 'pending';
+const { title, data, schedule } = block;
+const blockHistory = history.filter((h) => h.blockId === block.id);
+
+const displayStatus = getBlockStatus(block, blockHistory, new Date());
 
   const isWorkflow = block.type === 'workflow';
 
@@ -173,7 +169,7 @@ export default function BlockDetailPanel({
         )}
 
         <div className="flex items-center gap-3 flex-wrap">
-          <StatusBadge status={block.status as 'pending' | 'done' | 'missed' | 'active'} size="md" />
+          <StatusBadge status={displayStatus as 'pending' | 'done' | 'missed' | 'active'} size="md" />
           <span className={`px-3 py-1.5 text-xs font-semibold rounded-full border ${typeColors[block.type] || typeColors.task}`}>
             {typeLabels[block.type] || block.type}
           </span>
@@ -214,9 +210,9 @@ export default function BlockDetailPanel({
             <Clock className="w-4 h-4 text-slate-400" />
             Progreso
           </h4>
-          <ProgressIndicator
-            value={isWorkflow ? workflowProgress : (block.status === 'done' ? 100 : 0)}
-            size="md"
+<ProgressIndicator
+value={isWorkflow ? workflowProgress : (displayStatus === 'done' ? 100 : 0)}
+size="md"
             showLabel
             color={isWorkflow ? 'emerald' : 'indigo'}
           />
@@ -253,10 +249,13 @@ export default function BlockDetailPanel({
       <div className="p-5 border-t border-slate-100 bg-slate-50/50">
 <button
 onClick={async () => {
-await blocksApi.update(block.id, { status: 'done' });
 if (schedule) {
 const pastExecs = getPastExecutions(schedule, new Date(), 1);
 const scheduledDate = pastExecs.length > 0 ? pastExecs[0] : new Date();
+const existingRecord = history.find(
+h => h.blockId === block.id && isSameDay(new Date(h.scheduledDate), scheduledDate)
+);
+if (!existingRecord) {
 await historyApi.create({
 entityId: block.entityId,
 blockId: block.id,
@@ -264,7 +263,10 @@ status: 'done',
 scheduledDate: scheduledDate.toISOString(),
 executedAt: new Date().toISOString(),
 });
+}
 } else {
+const updatedBlock = await blocksApi.update(block.id, { status: 'done' });
+const transformedBlock = transformBlock(updatedBlock);
 const now = new Date();
 await historyApi.create({
 entityId: block.entityId,
@@ -273,8 +275,8 @@ status: 'done',
 scheduledDate: now.toISOString(),
 executedAt: now.toISOString(),
 });
+onMarkDone?.(transformedBlock);
 }
-onMarkDone?.(block);
 onRefreshHistory?.();
 }}
           className={`w-full py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 ${

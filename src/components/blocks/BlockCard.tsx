@@ -113,17 +113,17 @@ export default function BlockCard({ block, history = [], isSelected = false, onC
         <ArrowRight className={`w-4 h-4 text-slate-400 transition-transform ${isSelected ? 'translate-x-1 text-indigo-500' : ''}`} />
       </div>
 
-      {block.status === 'pending' && (
-        <div className="mt-4">
-          <ProgressIndicator value={0} size="sm" color="indigo" />
-        </div>
-      )}
+{dynamicStatus === 'pending' && (
+<div className="mt-4">
+<ProgressIndicator value={0} size="sm" color="indigo" />
+</div>
+)}
 
-      {block.type === 'workflow' && block.status === 'done' && (
-        <div className="mt-4">
-          <ProgressIndicator value={100} size="sm" color="emerald" showLabel />
-        </div>
-      )}
+{block.type === 'workflow' && dynamicStatus === 'done' && (
+<div className="mt-4">
+<ProgressIndicator value={100} size="sm" color="emerald" showLabel />
+</div>
+)}
     </div>
   );
 }
