@@ -1,7 +1,7 @@
 import { fetchApi } from '@/lib/client/fetch-client';
 import type { ApiHistory } from '@/lib/types/api-types';
 import type { History } from '@/types';
-import { isSameDay, dateToString } from '@/types';
+import { dateToString } from '@/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 

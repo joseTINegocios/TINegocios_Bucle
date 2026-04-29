@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Category, Entity, Block, MetaFieldDefinition, getNormalizedMetaValues, inferType } from '@/types';
+import { Entity, Block, MetaFieldDefinition, getNormalizedMetaValues, inferType } from '@/types';
 import { blocksApi } from '@/lib/endpoints/blocks';
 import { transformBlock } from '@/lib/api';
 import MetaFieldsEditor from '@/components/ui/MetaFieldsEditor';

@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Entity, Block, History, getOverdueBlocks, getBlockStatus } from '@/types';
-import EntityOverdueWidget from '@/components/entities/EntityOverdueWidget';
 import { categoriesApi } from '@/lib/endpoints/categories';
 import { entitiesApi } from '@/lib/endpoints/entities';
 import { historyApi } from '@/lib/endpoints/history';
@@ -28,11 +27,7 @@ export default function Dashboard() {
   const [showOverdueOnly, setShowOverdueOnly] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  async function loadData() {
+  const loadData = useCallback(async () => {
     try {
       const [cats, ents, hist] = await Promise.all([
         categoriesApi.getAll(),
@@ -47,7 +42,11 @@ export default function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const refreshHistory = async () => {
     const hist = await historyApi.getAll();

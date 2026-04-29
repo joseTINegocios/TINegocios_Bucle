@@ -5,15 +5,10 @@ import { Category, Entity, Block } from '@/types';
 import { categoriesApi } from '@/lib/endpoints/categories';
 import { entitiesApi } from '@/lib/endpoints/entities';
 import { blocksApi } from '@/lib/endpoints/blocks';
-import { transformBlock } from '@/lib/api';
 import CategoryForm from './CategoryForm';
 import EntityForm from './EntityForm';
 import BlockForm from './BlockForm';
-import {
-  Plus, X, FolderPlus, Layers, Check, Trash2
-} from 'lucide-react';
-
-const categoryIconOptions = ['✈️', '💊', '💰', '🏠', '🏪', '🚗', '🎓', '🏥', '📱', '💼', '🎮', '📦'];
+import { Plus, X, FolderPlus, Layers, Check } from 'lucide-react';
 
 interface CRUDPanelProps {
   categories: Category[];
@@ -60,10 +55,9 @@ export default function CRUDPanel({
   const isBlockTabActive = activeTab === 'block' || !!initialEditingBlock;
   const [newCategories, setNewCategories] = useState<Category[]>([]);
 
-  const currentEntity = selectedEntity ?? entityToEdit;
-  const currentCategory = categoryToEdit;
+const currentEntity = selectedEntity ?? entityToEdit;
 
-  useEffect(() => {
+useEffect(() => {
     if (entityToEdit) {
       setEditingEntity(entityToEdit);
       setActiveTab('entity');

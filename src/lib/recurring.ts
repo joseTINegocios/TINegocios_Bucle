@@ -1,4 +1,4 @@
-import { Block, History, getPastExecutions, getBlockStatus, isSameDay, dateToString } from '@/types';
+import { Block, History, getPastExecutions, getBlockStatus, isSameDay } from '@/types';
 import { historyApi } from '@/lib/endpoints/history';
 
 export async function markBlockAsDone(

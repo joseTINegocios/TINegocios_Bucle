@@ -12,7 +12,7 @@ interface MetaFieldsEditorProps {
   editable?: boolean;
 }
 
-const typeIcons: Record<MetaFieldType, React.ReactNode> = {
+const typeIcons: Record<string, React.ReactNode> = {
   string: <span className="text-xs">Aa</span>,
   number: <span className="text-xs">#</span>,
   boolean: <ToggleLeft className="w-3.5 h-3.5" />,
@@ -102,8 +102,9 @@ export default function MetaFieldsEditor({
       f.key === oldKey ? { ...f, key: newKey.trim() } : f
     );
 
-    const { [oldKey]: _, ...restValues } = localValues;
-    const updated = { ...restValues, [newKey.trim()]: value };
+    const newValues = { ...localValues };
+    delete newValues[oldKey];
+    const updated = { ...newValues, [newKey.trim()]: value };
 
     setLocalFields(newFields);
     setLocalValues(updated);
@@ -113,13 +114,13 @@ export default function MetaFieldsEditor({
   };
 
   const handleRemoveField = (key: string) => {
-    const { [key]: _, ...rest } = localValues;
+    const newValues = { ...localValues };
+    delete newValues[key];
     const newFields = localFields.filter(f => f.key !== key);
-    setLocalValues(rest);
+    setLocalValues(newValues);
     setLocalFields(newFields);
-    onChange(rest);
+    onChange(newValues);
     onFieldsChange?.(newFields);
-    onChange(rest);
   };
 
   const handleStartAddField = () => {
@@ -172,7 +173,7 @@ export default function MetaFieldsEditor({
         return (
           <div className="space-y-2">
             <label className="block text-xs font-medium text-slate-500">
-              Valor para "{key}"
+              Valor para &quot;{key}&quot;
             </label>
             <input
               type="text"
@@ -188,7 +189,7 @@ export default function MetaFieldsEditor({
         return (
           <div className="space-y-2">
             <label className="block text-xs font-medium text-slate-500">
-              Valor para "{key}"
+              Valor para &quot;{key}&quot;
             </label>
             <div className="relative">
               <input
@@ -207,7 +208,7 @@ export default function MetaFieldsEditor({
         return (
           <div className="space-y-2">
             <label className="block text-xs font-medium text-slate-500">
-              Valor inicial para "{key}"
+              Valor inicial para &quot;{key}&quot;
             </label>
             <div className="flex gap-2">
               <button
@@ -234,7 +235,7 @@ export default function MetaFieldsEditor({
         return (
           <div className="space-y-2">
             <label className="block text-xs font-medium text-slate-500">
-              Fecha para "{key}"
+              Fecha para &quot;{key}&quot;
             </label>
             <input
               type="date"
@@ -249,7 +250,7 @@ export default function MetaFieldsEditor({
         return (
           <div className="space-y-2">
             <label className="block text-xs font-medium text-slate-500">
-              Selecciona opción para "{key}"
+              Selecciona opción para &quot;{key}&quot;
             </label>
             <select
               autoFocus

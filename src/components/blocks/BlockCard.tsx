@@ -1,6 +1,6 @@
 'use client';
 
-import { Block, History, getTimeUntilNextExecution, formatTimeRemaining, getBlockStatus } from '@/types';
+import { Block, History, getBlockStatus } from '@/types';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
 import { Calendar, Clock, Repeat, ArrowRight, Pencil } from 'lucide-react';

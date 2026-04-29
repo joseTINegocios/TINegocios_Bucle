@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Category } from '@/types';
 import {
-  FolderPlus, Check, Trash2, Save, X
+  FolderPlus, Check, Trash2, Save
 } from 'lucide-react';
 
 const categoryIconOptions = ['✈️', '💊', '💰', '🏠', '🏪', '🚗', '🎓', '🏥', '📱', '💼', '🎮', '📦'];

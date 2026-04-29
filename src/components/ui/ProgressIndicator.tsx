@@ -15,7 +15,7 @@ export default function ProgressIndicator({
   showLabel = false,
   color = 'indigo',
 }: ProgressIndicatorProps) {
-  const percentage = Math.min(Math.max(value, 0), 100);
+  const percentage = Math.min(Math.max(value, 0), max);
 
   const sizes = {
     sm: 48,
