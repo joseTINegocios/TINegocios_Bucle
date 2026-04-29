@@ -33,9 +33,26 @@ export default function MetaFieldsEditor({
   onFieldsChange,
   editable = true,
 }: MetaFieldsEditorProps) {
-  const isInitialized = useRef(false);
-  const [localValues, setLocalValues] = useState<Record<string, unknown>>({});
-  const [localFields, setLocalFields] = useState<MetaFieldDefinition[]>([]);
+  const [localValues, setLocalValues] = useState<Record<string, unknown>>(() => values);
+  const [localFields, setLocalFields] = useState<MetaFieldDefinition[]>(() => {
+    const inferType = (v: unknown): MetaFieldType => {
+      if (v === true || v === false) return 'boolean';
+      if (typeof v === 'number') return 'number';
+      if (typeof v === 'string') {
+        const parsed = Date.parse(v);
+        if (!isNaN(parsed) && v.includes('-')) return 'date';
+      }
+      return 'string';
+    };
+    if (fields.length > 0) return fields;
+    if (Object.keys(values).length > 0) {
+      return Object.keys(values).map(key => ({
+        key,
+        type: inferType(values[key]),
+      }));
+    }
+    return [];
+  });
   const [showAdd, setShowAdd] = useState(false);
   const [pendingField, setPendingField] = useState<PendingField | null>(null);
   const [editingKey, setEditingKey] = useState<string | null>(null);
@@ -44,39 +61,7 @@ export default function MetaFieldsEditor({
   const [newType, setNewType] = useState<MetaFieldType>('string');
   const [newOptions, setNewOptions] = useState('');
 
-  const inferType = (value: unknown): MetaFieldType => {
-    if (value === true || value === false) return 'boolean';
-    if (typeof value === 'number') return 'number';
-    if (typeof value === 'string') {
-      const parsed = Date.parse(value as string);
-      if (!isNaN(parsed) && (value as string).includes('-')) return 'date';
-    }
-    return 'string';
-  };
-
-  useEffect(() => {
-    if (!isInitialized.current) {
-      setLocalValues(values);
-      let initialFields = fields;
-      if (fields.length === 0 && Object.keys(values).length > 0) {
-        initialFields = Object.keys(values).map(key => ({
-          key,
-          type: inferType(values[key]),
-        }));
-        setLocalFields(initialFields);
-      } else if (fields.length > 0) {
-        setLocalFields(fields);
-      }
-      isInitialized.current = true;
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isInitialized.current && fields.length > 0) {
-      setLocalFields(fields);
-    }
-  }, [fields]);
-
+  const isInitialized = useRef(false);
   const prevFieldsRef = useRef<MetaFieldDefinition[]>([]);
   useEffect(() => {
     if (isInitialized.current && JSON.stringify(localFields) !== JSON.stringify(prevFieldsRef.current)) {

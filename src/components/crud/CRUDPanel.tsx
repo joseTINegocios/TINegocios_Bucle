@@ -51,25 +51,22 @@ export default function CRUDPanel({
   const [localEditingBlock, setLocalEditingBlock] = useState<Block | null>(null);
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
   
-  const blockToEdit = initialEditingBlock ?? localEditingBlock;
-  const isBlockTabActive = activeTab === 'block' || !!initialEditingBlock;
-  const [newCategories, setNewCategories] = useState<Category[]>([]);
-
-const currentEntity = selectedEntity ?? entityToEdit;
-
-useEffect(() => {
+  useEffect(() => {
     if (entityToEdit) {
       setEditingEntity(entityToEdit);
       setActiveTab('entity');
     }
-  }, [entityToEdit]);
-
-  useEffect(() => {
     if (categoryToEdit) {
       setEditingCategory(categoryToEdit);
       setActiveTab('category');
     }
-  }, [categoryToEdit]);
+  }, [entityToEdit, categoryToEdit]);
+  
+  const blockToEdit = initialEditingBlock ?? localEditingBlock;
+  const isBlockTabActive = activeTab === 'block' || !!initialEditingBlock;
+  const [newCategories, setNewCategories] = useState<Category[]>([]);
+
+  const currentEntity = selectedEntity ?? entityToEdit;
 
   const allCategories = [...categories, ...newCategories.filter(nc => !categories.some(c => c.id === nc.id))];
 
@@ -230,16 +227,6 @@ useEffect(() => {
               showMessage('error', (e as Error).message);
             }
           }}
-          onDelete={editingEntity ? async () => {
-            try {
-              await entitiesApi.delete(editingEntity.id);
-              showMessage('success', 'Entidad eliminada');
-              onEntityDeleted?.(editingEntity.id);
-              closePanel();
-            } catch (e) {
-              showMessage('error', (e as Error).message);
-            }
-          } : undefined}
         />
       )}
 

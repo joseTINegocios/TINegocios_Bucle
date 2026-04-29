@@ -1,8 +1,7 @@
 'use client';
 
-import { Entity, Block, History } from '@/types';
-import EntityOverdueWidget from './EntityOverdueWidget';
-import { Plane, Pill, Wallet, Home, UtensilsCrossed, MapPin, Pencil, Trash2 } from 'lucide-react';
+import { Entity, Block, History, getOverdueBlocks } from '@/types';
+import { Plane, Pill, Wallet, Home, UtensilsCrossed, MapPin, Pencil, Trash2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 interface EntityHeaderProps {
   entity: Entity;
@@ -10,7 +9,7 @@ interface EntityHeaderProps {
   history?: History[];
   onEdit?: (entity: Entity) => void;
   onDelete?: (entity: Entity) => void;
-  onOverdueClick?: (blocks: Block[]) => void;
+  onOverdueClick?: () => void;
 }
 
 const categoryIcons: Record<string, { icon: React.ComponentType<{ className?: string; size?: number }>; gradient: string }> = {
@@ -25,56 +24,76 @@ const categoryIcons: Record<string, { icon: React.ComponentType<{ className?: st
 export default function EntityHeader({ entity, blocks = [], history = [], onEdit, onDelete, onOverdueClick }: EntityHeaderProps) {
   const config = categoryIcons[entity.type] || categoryIcons.default;
   const IconComponent = config.icon;
+  const overdueBlocks = getOverdueBlocks(blocks, history);
+  const hasOverdue = overdueBlocks.length > 0;
 
   return (
     <div className="p-6 bg-gradient-to-r from-white to-slate-50 border-b border-slate-100">
-      <div className="flex items-start gap-5">
-        <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${config.gradient} flex items-center justify-center shadow-sm`}>
-          <IconComponent className="w-7 h-7 text-slate-600" size={28} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">{entity.name}</h1>
-            {onEdit && (
-              <button
-                onClick={() => onEdit(entity)}
-                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-              >
-                <Pencil className="w-4 h-4" />
-              </button>
-            )}
-            {onDelete && (
-              <button
-                onClick={() => onDelete(entity)}
-                className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            )}
+      <div className="flex items-start justify-between">
+        <div className="flex items-center gap-4">
+          <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${config.gradient} flex items-center justify-center`}>
+            <IconComponent className="w-7 h-7 text-slate-600" />
           </div>
-          <p className="text-sm text-slate-500 mt-1 leading-relaxed">{entity.description}</p>
-
-          {entity.meta && Object.keys(entity.meta).length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-4">
-              {Object.entries(entity.meta).map(([key, value]) => (
-                <span
-                  key={key}
-                  className="px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 text-slate-600 rounded-lg shadow-sm"
-                >
-                  <span className="text-slate-400">{key}:</span> {String(value)}
+          <div>
+            <h2 className="text-xl font-bold text-slate-800">{entity.name}</h2>
+            <p className="text-sm text-slate-500">{entity.type}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          {onOverdueClick && (
+            <div 
+              onClick={onOverdueClick}
+              className={`px-3 py-1.5 rounded-lg border cursor-pointer transition-all ${
+                hasOverdue 
+                  ? 'bg-amber-50 border-amber-200 hover:bg-amber-100' 
+                  : 'bg-emerald-50 border-emerald-200'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {hasOverdue ? (
+                  <AlertTriangle className="w-4 h-4 text-amber-600" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                )}
+                <span className={`text-xs font-medium ${hasOverdue ? 'text-amber-700' : 'text-emerald-700'}`}>
+                  {hasOverdue ? `${overdueBlocks.length} vencida${overdueBlocks.length > 1 ? 's' : ''}` : 'Sin vencidas'}
                 </span>
-              ))}
+              </div>
             </div>
           )}
-        </div>
-        <div className="w-64">
-          <EntityOverdueWidget
-            blocks={blocks}
-            history={history}
-            onClick={onOverdueClick}
-          />
+          {onEdit && (
+            <button
+              type="button"
+              onClick={() => onEdit(entity)}
+              className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+            >
+              <Pencil className="w-4 h-4" />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              onClick={() => onDelete(entity)}
+              className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </div>
+      <p className="text-sm text-slate-500 mt-1 leading-relaxed">{entity.description}</p>
+
+      {entity.meta && Object.keys(entity.meta).length > 0 && (
+        <div className="flex flex-wrap gap-2 mt-4">
+          {Object.entries(entity.meta).map(([key, value]) => (
+            <span
+              key={key}
+              className="px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 text-slate-600 rounded-lg shadow-sm"
+            >
+              <span className="text-slate-400">{key}:</span> {String(value)}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

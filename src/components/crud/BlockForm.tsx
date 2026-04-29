@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Entity, Block, MetaFieldDefinition, getNormalizedMetaValues, inferType } from '@/types';
 import { blocksApi } from '@/lib/endpoints/blocks';
 import { transformBlock } from '@/lib/api';
@@ -28,19 +28,17 @@ export default function BlockForm({ block, entity, onClose, onSubmit, onDelete }
     delete filtered.description;
     return filtered as Record<string, unknown>;
   });
-  const [extraDataFields, setExtraDataFields] = useState<MetaFieldDefinition[]>([]);
-
-  useEffect(() => {
+  const [extraDataFields, setExtraDataFields] = useState<MetaFieldDefinition[]>(() => {
     if (block?.data) {
-      const fields = Object.keys(block.data)
+      return Object.keys(block.data)
         .filter(k => k !== 'status' && k !== 'description')
         .map(key => ({
           key,
           type: inferType(block.data[key]),
         }));
-      setExtraDataFields(fields);
     }
-  }, [block]);
+    return [];
+  });
 
   const [scheduleType, setScheduleType] = useState<'fixed' | 'interval' | 'weekly'>(block?.schedule?.type as 'fixed' | 'interval' | 'weekly' || 'fixed');
   const [scheduleDate, setScheduleDate] = useState(() => {

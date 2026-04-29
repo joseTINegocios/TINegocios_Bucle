@@ -1,58 +1,37 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Category, Entity } from '@/types';
-import { ChevronDown, FolderOpen, Layers, Pencil, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 
 interface EntitySelectorProps {
   categories: Category[];
   entities: Entity[];
   selectedEntityId?: string | null;
-  onSelect: (entity: Entity) => void;
-  onCategoryEdit?: (category: Category) => void;
-  onCategoryDelete?: (category: Category) => void;
+  selectedCategoryId?: string | null;
+  onEntitySelect?: (entityId: string) => void;
+  onCategorySelect?: (categoryId: string) => void;
 }
 
 export default function EntitySelector({
   categories,
   entities,
   selectedEntityId,
-  onSelect,
-  onCategoryEdit,
-  onCategoryDelete,
+  selectedCategoryId,
+  onEntitySelect,
+  onCategorySelect,
 }: EntitySelectorProps) {
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [entityOpen, setEntityOpen] = useState(false);
   const categoryRef = useRef<HTMLDivElement>(null);
   const entityRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const entity = entities.find((e) => e.id === selectedEntityId);
-    if (entity && entity.categoryId !== selectedCategoryId) {
-      setSelectedCategoryId(entity.categoryId);
-    }
-  }, [selectedEntityId, entities]);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (categoryRef.current && !categoryRef.current.contains(event.target as Node)) {
-        setCategoryOpen(false);
-      }
-      if (entityRef.current && !entityRef.current.contains(event.target as Node)) {
-        setEntityOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
   const filteredEntities = selectedCategoryId
     ? entities.filter((e) => e.categoryId === selectedCategoryId)
-    : [];
+    : entities;
 
   const selectedCategory = categories.find((c) => c.id === selectedCategoryId);
-  const selectedEntity = entities.find((e) => e.id === selectedEntityId);
+  const activeEntity = entities.find((e) => e.id === selectedEntityId);
 
   return (
     <div className="p-4 border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
@@ -68,72 +47,42 @@ export default function EntitySelector({
                 setCategoryOpen(!categoryOpen);
                 setEntityOpen(false);
               }}
-              className="w-full flex items-center justify-between px-4 py-2.5 bg-white border-2 border-slate-200 rounded-xl text-sm font-medium text-slate-700 hover:border-indigo-300 hover:shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+              className="w-full flex items-center justify-between px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm hover:border-indigo-300 transition-colors"
             >
-              <span className="flex items-center gap-2">
+              <span className="truncate flex items-center gap-2">
                 {selectedCategory ? (
                   <>
                     <span>{selectedCategory.icon}</span>
-                    <span className="truncate">{selectedCategory.name}</span>
+                    <span className="text-slate-700">{selectedCategory.name}</span>
                   </>
                 ) : (
-                  <span className="text-slate-400">Seleccionar...</span>
+                  <span className="text-slate-400">Seleccionar</span>
                 )}
               </span>
-              <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${categoryOpen ? 'rotate-180' : ''}`} />
+              {categoryOpen ? (
+                <ChevronDown className="w-4 h-4 text-slate-400" />
+              ) : (
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              )}
             </button>
-
             {categoryOpen && (
-              <div className="absolute z-50 mt-2 w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden animate-fade-in">
-                <div className="py-1 max-h-60 overflow-auto">
-                  {categories.length === 0 ? (
-                    <div className="px-4 py-3 text-sm text-slate-400 text-center">Sin categorías</div>
-                  ) : (
-                    categories.map((cat) => (
-                      <div
-                        key={cat.id}
-                        className={`w-full flex items-center justify-between px-4 py-2.5 text-sm ${
-                          selectedCategoryId === cat.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-indigo-50'
-                        }`}
-                      >
-                        <div
-                          onClick={() => {
-                            setSelectedCategoryId(cat.id);
-                            setCategoryOpen(false);
-                          }}
-                          className="flex items-center gap-3 flex-1 cursor-pointer"
-                        >
-                          <span className="text-lg">{cat.icon}</span>
-                          <span className="font-medium">{cat.name}</span>
-                        </div>
-                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                          {onCategoryEdit && (
-                            <button
-                              onClick={() => {
-                                onCategoryEdit(cat);
-                                setCategoryOpen(false);
-                              }}
-                              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                          {onCategoryDelete && (
-                            <button
-                              onClick={() => {
-                                onCategoryDelete(cat);
-                                setCategoryOpen(false);
-                              }}
-                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
+              <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => {
+                      setCategoryOpen(false);
+                      onCategorySelect?.(cat.id);
+                    }}
+                    className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 ${
+                      selectedCategoryId === cat.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700'
+                    }`}
+                  >
+                    <span>{cat.icon}</span>
+                    <span>{cat.name}</span>
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -148,67 +97,54 @@ export default function EntitySelector({
                 setEntityOpen(!entityOpen);
                 setCategoryOpen(false);
               }}
-              disabled={!selectedCategoryId}
-              className={`w-full flex items-center justify-between px-4 py-2.5 border-2 rounded-xl text-sm font-medium transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
-                !selectedCategoryId
-                  ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'
-                  : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300 hover:shadow-sm focus:border-indigo-500'
-              }`}
+              className="w-full flex items-center justify-between px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm hover:border-indigo-300 transition-colors"
             >
-              <span className="flex items-center gap-2 truncate">
-                {selectedEntity ? (
+              <span className="truncate flex items-center gap-2">
+                {activeEntity ? (
                   <>
-                    <Layers className="w-4 h-4 text-indigo-500 flex-shrink-0" />
-                    <span className="truncate">{selectedEntity.name}</span>
+                    <span className="truncate">{activeEntity.name}</span>
                   </>
                 ) : (
-                  <span className={!selectedCategoryId ? 'text-slate-300' : 'text-slate-400'}>
-                    {selectedCategoryId ? 'Seleccionar...' : 'Primero elige categoría'}
-                  </span>
+                  <span className="text-slate-400">Seleccionar</span>
                 )}
               </span>
-              <ChevronDown className={`w-4 h-4 text-slate-400 flex-shrink-0 transition-transform ${entityOpen ? 'rotate-180' : ''}`} />
+              {entityOpen ? (
+                <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0" />
+              ) : (
+                <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0" />
+              )}
             </button>
-
-            {entityOpen && selectedCategoryId && (
-              <div className="absolute z-50 mt-2 w-full bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden animate-fade-in">
-                <div className="py-1 max-h-60 overflow-auto">
-                  {filteredEntities.length === 0 ? (
-                    <div className="px-4 py-3 text-sm text-slate-400 text-center">Sin entidades</div>
-                  ) : (
-                    filteredEntities.map((entity) => (
-                      <button
-                        key={entity.id}
-                        onClick={() => {
-                          onSelect(entity);
-                          setEntityOpen(false);
-                        }}
-                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left hover:bg-indigo-50 transition-colors ${
-                          selectedEntityId === entity.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700'
-                        }`}
-                      >
-                        <Layers className="w-4 h-4 text-slate-400" />
-                        <span className="font-medium">{entity.name}</span>
-                      </button>
-                    ))
-                  )}
-                </div>
+            {entityOpen && (
+              <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                {filteredEntities.length === 0 ? (
+                  <div className="px-3 py-2 text-sm text-slate-400">
+                    No hay entidades
+                  </div>
+                ) : (
+                  filteredEntities.map((entity) => (
+                    <button
+                      key={entity.id}
+                      type="button"
+                      onClick={() => {
+                        setEntityOpen(false);
+                        onEntitySelect?.(entity.id);
+                      }}
+                      className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 ${
+                        selectedEntityId === entity.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700'
+                      }`}
+                    >
+                      <span className="truncate">{entity.name}</span>
+                    </button>
+                  ))
+                )}
               </div>
             )}
           </div>
         </div>
       </div>
-
-      {selectedEntity && (
-        <div className="flex items-center gap-4 mt-3 text-xs text-slate-500">
-          <span className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 rounded-lg">
-            <FolderOpen className="w-3.5 h-3.5" />
-            {filteredEntities.length} entidades
-          </span>
-          <span className="flex items-center gap-1.5 px-2.5 py-1 bg-indigo-50 text-indigo-600 rounded-lg font-medium">
-            <Layers className="w-3.5 h-3.5" />
-            {selectedEntity.blocks.length} bloques
-          </span>
+      {activeEntity && (
+        <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+          <span>{activeEntity.blocks.length} bloques</span>
         </div>
       )}
     </div>

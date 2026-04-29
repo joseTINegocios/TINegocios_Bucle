@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Entity, Block, History, getOverdueBlocks, getBlockStatus } from '@/types';
 import { categoriesApi } from '@/lib/endpoints/categories';
 import { entitiesApi } from '@/lib/endpoints/entities';
@@ -23,32 +23,37 @@ export default function Dashboard() {
   const [editingBlock, setEditingBlock] = useState<Block | null>(null);
   const [editingEntity, setEditingEntity] = useState<Entity | null>(null);
   const [editingCategory, setEditingCategory] = useState<{ id: string; name: string; icon: string } | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [history, setHistory] = useState<History[]>([]);
   const [showOverdueOnly, setShowOverdueOnly] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  const loadData = useCallback(async () => {
-    try {
-      const [cats, ents, hist] = await Promise.all([
-        categoriesApi.getAll(),
-        entitiesApi.getAll(),
-        historyApi.getAll(),
-      ]);
-      setCategories(cats.map(transformCategory));
-      setEntities(ents.map(transformEntity));
-      setHistory(hist);
-    } catch (e) {
-      console.error('Failed to load data:', e);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const [cats, ents, hist] = await Promise.all([
+          categoriesApi.getAll(),
+          entitiesApi.getAll(),
+          historyApi.getAll(),
+        ]);
+        if (!cancelled) {
+          setCategories(cats.map(transformCategory));
+          setEntities(ents.map(transformEntity));
+          setHistory(hist);
+        }
+      } catch (e) {
+        console.error('Failed to load data:', e);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const refreshHistory = async () => {
+const refreshHistory = async () => {
     const hist = await historyApi.getAll();
     setHistory(hist);
   };
@@ -126,15 +131,18 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
             categories={categories}
             entities={entities}
             selectedEntityId={selectedEntity?.id}
-            onSelect={(entity) => {
-              setSelectedEntity(entity);
-              setSelectedBlock(null);
-            }}
-            onCategoryEdit={(category) => setEditingCategory(category)}
-            onCategoryDelete={(category) => {
-              if (confirm(`¿Eliminar categoría "${category.name}"?`)) {
-                setEditingCategory(category);
+            selectedCategoryId={selectedCategoryId}
+            onEntitySelect={(entityId: string) => {
+              const entity = entities.find(e => e.id === entityId);
+              if (entity) {
+                setSelectedEntity(entity);
+                setSelectedBlock(null);
               }
+            }}
+            onCategorySelect={(categoryId: string) => {
+              setSelectedCategoryId(categoryId);
+              setSelectedEntity(null);
+              setSelectedBlock(null);
             }}
           />
           <CRUDPanel
@@ -192,11 +200,6 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
             blocks={selectedEntity.blocks || []}
             history={history}
             onEdit={(entity) => setEditingEntity(entity)}
-            onDelete={(entity) => {
-              if (confirm(`¿Eliminar "${entity.name}" y todos sus bloques asociados?`)) {
-                setEditingEntity(entity);
-              }
-            }}
             onOverdueClick={() => setShowOverdueOnly(true)}
           />
 
