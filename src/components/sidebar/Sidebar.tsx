@@ -1,6 +1,7 @@
 'use client';
 
 import { NavItem } from '@/types';
+import Image from 'next/image';
 import {
   LayoutDashboard,
   FolderKanban,
@@ -11,9 +12,24 @@ import {
   Settings,
   LogOut,
   ChevronLeft,
-  ChevronRight,
-  Zap
+  ChevronRight
 } from 'lucide-react';
+
+const LogoIcon = ({ className, size = 20 }: { className?: string; size?: number }) => (
+  <div className={className} style={{ width: size, height: size, position: 'relative' }}>
+    <Image
+      src="/android-chrome-512x512.png"
+      alt="Logo"
+      width={size}
+      height={size}
+      style={{ objectFit: 'contain' }}
+    />
+  </div>
+);
+
+const DashboardIcon = ({ className, size = 20 }: { className?: string; size?: number }) => (
+  <LayoutDashboard className={className} size={size} />
+);
 
 const navItems: NavItem[] = [
   { label: 'Panel', icon: 'dashboard', href: '/' },
@@ -26,7 +42,7 @@ const navItems: NavItem[] = [
 ];
 
 const iconMap: Record<string, React.ComponentType<{ className?: string; size?: number }>> = {
-  dashboard: LayoutDashboard,
+  dashboard: DashboardIcon,
   entities: FolderKanban,
   reminders: Bell,
   calendar: Calendar,
@@ -51,9 +67,9 @@ export default function Sidebar({ activeRoute = '/', onNavigate, collapsed = fal
     >
       <div className="p-5 border-b border-slate-100">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center shadow-md">
-            <Zap className="w-5 h-5 text-white" />
-          </div>
+<div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shadow-md">
+                <LogoIcon className="w-8 h-8" size={32} />
+              </div>
           {!collapsed && (
             <div className="flex flex-col">
               <span className="font-bold text-lg text-slate-800 tracking-tight">Bucle</span>

@@ -16,7 +16,9 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "Bucle - Gestión Inteligente",
-  description: "Plataforma de gestión de tareas, recordatorios y flujos de trabajo",
+  description:
+    "Plataforma de gestión de tareas, recordatorios y flujos de trabajo",
+  manifest: "/site.webmanifest",
 };
 
 export default function RootLayout({
@@ -25,7 +27,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}>
+    <html
+      lang="es"
+      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+    >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
