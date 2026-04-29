@@ -26,8 +26,8 @@ export default function BlockListSection({
     <div className="space-y-3">
       <div className="flex items-center gap-2">
         <span className="text-lg">{icon}</span>
-        <h3 className="font-semibold text-gray-800">{title}</h3>
-        <span className="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 rounded-full">
+        <h3 className="font-semibold text-gray-800 dark:text-gray-200">{title}</h3>
+        <span className="px-2 py-0.5 text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded-full">
           {blocks.length}
         </span>
       </div>

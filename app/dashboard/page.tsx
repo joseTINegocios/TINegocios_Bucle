@@ -115,18 +115,18 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-gray-50">
-        <div className="text-gray-500">Cargando...</div>
+      <div className="flex items-center justify-center h-screen bg-gray-50 dark:bg-slate-900">
+        <div className="text-gray-500 dark:text-gray-400">Cargando...</div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-gray-50 dark:bg-slate-900">
       <Sidebar />
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        <div className={`bg-white border-b border-gray-200 px-6 py-4 ${selectedBlock || editingBlock || editingEntity || editingCategory ? 'mr-96' : ''}`}>
+        <div className={`bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-6 py-4 ${selectedBlock || editingBlock || editingEntity || editingCategory ? 'mr-96' : ''}`}>
           <EntitySelector
             categories={categories}
             entities={entities}
@@ -204,19 +204,19 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
             onOverdueClick={() => setShowOverdueOnly(true)}
           />
 
-          <div className="bg-white rounded-xl border border-gray-200 p-6">
+          <div className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-6">
             <div className="flex items-center justify-center">
               <ProgressIndicator value={progress} size="lg" showLabel />
             </div>
 </div>
 
         {showOverdueOnly && (
-          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-3">
+          <div className="p-4 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700 rounded-xl space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-amber-700">Tareas Vencidas</h3>
+              <h3 className="text-sm font-bold text-amber-700 dark:text-amber-300">Tareas Vencidas</h3>
               <button
                 onClick={() => setShowOverdueOnly(false)}
-                className="text-xs text-amber-600 hover:text-amber-800 font-medium"
+                className="text-xs text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300 font-medium"
               >
                 ✕ Cerrar
               </button>
@@ -243,7 +243,7 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
 
         {pendingBlocks.length > 0 && (
                   <div className="space-y-3">
-                    <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Tareas Activas ({pendingBlocks.length})</h3>
+                    <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Tareas Activas ({pendingBlocks.length})</h3>
                     <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
                       {visiblePendingBlocks.map((block) => (
                         <BlockCard
@@ -261,7 +261,7 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
 
                 {doneBlocks.length > 0 && (
                   <div className="space-y-3">
-                    <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Completados ({doneBlocks.length})</h3>
+                    <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Completados ({doneBlocks.length})</h3>
                     <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
                       {visibleDoneBlocks.map((block) => (
                         <BlockCard
@@ -278,22 +278,22 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
                 )}
 
 <div className="space-y-3">
-                  <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Historial</h3>
-                  <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                  <h3 className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Historial</h3>
+                  <div className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 overflow-hidden">
                     {history
                       .filter(h => h.entityId === selectedEntity.id)
                       .map((h) => (
                           <div
                             key={h.id}
-                            className="flex items-center justify-between p-4 border-b border-gray-100 last:border-b-0 hover:bg-gray-50"
+                            className="flex items-center justify-between p-4 border-b border-gray-100 dark:border-slate-700 last:border-b-0 hover:bg-gray-50 dark:hover:bg-slate-700/50"
                           >
                             <div className="flex items-center gap-3">
                               <span className={`w-2 h-2 rounded-full ${h.status === 'done' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                               <div>
-                                <p className="text-sm font-medium text-gray-800">
+                                <p className="text-sm font-medium text-gray-800 dark:text-gray-200">
                                   {h.blockName || 'Bloque eliminado'}
                                 </p>
-                                <p className="text-xs text-gray-500">
+                                <p className="text-xs text-gray-500 dark:text-gray-400">
                                   {new Date(h.scheduledDate).toLocaleString()}
                                 </p>
                               </div>
@@ -302,13 +302,13 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
                           </div>
                         ))}
                     {history.filter(h => h.entityId === selectedEntity.id).length === 0 && (
-                      <div className="p-4 text-sm text-gray-400 text-center">Sin historial</div>
+                      <div className="p-4 text-sm text-gray-400 dark:text-gray-500 text-center">Sin historial</div>
                     )}
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="flex items-center justify-center h-full text-gray-400">
+              <div className="flex items-center justify-center h-full text-gray-400 dark:text-gray-500">
                 <div className="text-center">
                   <span className="text-6xl">📁</span>
                   <p className="mt-4 text-lg">Selecciona una entidad para comenzar</p>
@@ -318,7 +318,7 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
           </div>
 
           {selectedBlock && (
-            <div className="w-96 border-l border-gray-200 fixed right-0 top-0 bottom-0">
+            <div className="w-96 border-l border-gray-200 dark:border-slate-700 fixed right-0 top-0 bottom-0">
 <BlockDetailPanel
                   block={selectedBlock}
                   allBlocks={selectedEntity?.blocks || []}
