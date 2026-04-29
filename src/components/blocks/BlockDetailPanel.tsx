@@ -6,6 +6,7 @@ import { historyApi } from '@/lib/endpoints/history';
 import { transformBlock } from '@/lib/api';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
+import DocumentsList from '@/components/documents/DocumentsList';
 import { X, Calendar, Clock, Repeat, Check, History as HistoryIcon, DollarSign, Tag, ChevronRight } from 'lucide-react';
 
 function formatDateLong(date: Date): string {
@@ -220,32 +221,34 @@ size="md"
           />
         </div>
 
-        {blockHistory.length > 0 && (
-          <div>
-            <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
-              <HistoryIcon className="w-4 h-4 text-slate-400" />
-              Historial
-            </h4>
-            <div className="space-y-2">
-              {blockHistory.slice(0, 5).map((h) => (
-                <div
-                  key={h.id}
-                  className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100"
-                >
-                  <span className="text-sm text-slate-600">
-                    {new Date(h.scheduledDate).toLocaleString('es-ES', {
-                      day: 'numeric',
-                      month: 'short',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
-                  <StatusBadge status={h.status} size="sm" />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+{blockHistory.length > 0 && (
+  <div>
+    <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+      <HistoryIcon className="w-4 h-4 text-slate-400" />
+      Historial
+    </h4>
+    <div className="space-y-2">
+      {blockHistory.slice(0, 5).map((h) => (
+        <div
+          key={h.id}
+          className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100"
+        >
+          <span className="text-sm text-slate-600">
+            {new Date(h.scheduledDate).toLocaleString('es-ES', {
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </span>
+          <StatusBadge status={h.status} size="sm" />
+        </div>
+      ))}
+    </div>
+  </div>
+)}
+
+<DocumentsList blockId={block.id} />
       </div>
 
       <div className="p-5 border-t border-slate-100 bg-slate-50/50">
