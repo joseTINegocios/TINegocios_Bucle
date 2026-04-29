@@ -14,6 +14,11 @@ function transformHistory(apiHistory: ApiHistory): History {
     executedAt: apiHistory.executedAt ? new Date(apiHistory.executedAt) : undefined,
     status: apiHistory.status,
     note: apiHistory.note,
+    blockName: apiHistory.blockName || 'Bloque eliminado',
+    blockType: apiHistory.blockType,
+    entityName: apiHistory.entityName || 'Entidad eliminada',
+    entityType: apiHistory.entityType,
+    categoryName: apiHistory.categoryName,
   };
 }
 
@@ -27,7 +32,7 @@ export const historyApi = {
   getByEntity: (entityId: string) => 
     fetchApi<ApiHistory[]>(`/history?entityId=${entityId}`).then(list => list.map(transformHistory)),
   
-  create: (payload: { entityId: string; blockId: string; status: string; scheduledDate: string; executedAt?: string; note?: string }) =>
+  create: (payload: { entityId: string; blockId: string; status: string; scheduledDate: string; executedAt?: string; note?: string; blockName: string; blockType?: string; entityName?: string; entityType?: string; categoryName?: string }) =>
     fetchApi<ApiHistory>('/history', { method: 'POST', body: JSON.stringify(payload) }).then(transformHistory),
   
   markAsDone: async (blockId: string, scheduledDate: Date, note?: string): Promise<History> => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { Block, History, getTimeUntilNextExecution, formatTimeRemaining, getPastExecutions, getBlockStatus, isSameDay } from '@/types';
+import { Block, Entity, History, getTimeUntilNextExecution, formatTimeRemaining, getPastExecutions, getBlockStatus, isSameDay } from '@/types';
 import { blocksApi } from '@/lib/endpoints/blocks';
 import { historyApi } from '@/lib/endpoints/history';
 import { transformBlock } from '@/lib/api';
@@ -16,6 +16,7 @@ function formatDateLong(date: Date): string {
 
 interface BlockDetailPanelProps {
   block: Block | null;
+  entity?: Entity | null;
   allBlocks?: Block[];
   history?: History[];
   onMarkDone?: (block: Block) => void;
@@ -25,6 +26,7 @@ interface BlockDetailPanelProps {
 
 export default function BlockDetailPanel({
   block,
+  entity,
   allBlocks = [],
   history = [],
   onMarkDone,
@@ -262,6 +264,10 @@ blockId: block.id,
 status: 'done',
 scheduledDate: scheduledDate.toISOString(),
 executedAt: new Date().toISOString(),
+blockName: block.data?.title as string || block.title || 'Sin título',
+blockType: block.type,
+entityName: entity?.name || '',
+entityType: entity?.type || '',
 });
 }
 } else {
@@ -274,6 +280,10 @@ blockId: block.id,
 status: 'done',
 scheduledDate: now.toISOString(),
 executedAt: now.toISOString(),
+blockName: block.data?.title as string || block.title || 'Sin título',
+blockType: block.type,
+entityName: entity?.name || '',
+entityType: entity?.type || '',
 });
 onMarkDone?.(transformedBlock);
 }

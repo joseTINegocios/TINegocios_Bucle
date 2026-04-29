@@ -1,4 +1,4 @@
-import { Block, History, getPastExecutions, getBlockStatus, isSameDay } from '@/types';
+import { Block, Entity, History, getPastExecutions, getBlockStatus, isSameDay } from '@/types';
 import { historyApi } from '@/lib/endpoints/history';
 
 export async function markBlockAsDone(
@@ -13,6 +13,10 @@ export async function markBlockAsDone(
     scheduledDate: scheduledDate.toISOString(),
     executedAt: new Date().toISOString(),
     note,
+    blockName: block.data?.title as string || block.title || 'Sin título',
+    blockType: block.type,
+    entityName: '',
+    entityType: '',
   });
 }
 
@@ -35,6 +39,10 @@ export async function registerMissedExecutions(block: Block): Promise<void> {
         blockId: block.id,
         status: 'missed',
         scheduledDate: execDate.toISOString(),
+        blockName: block.data?.title as string || block.title || 'Sin título',
+        blockType: block.type,
+        entityName: '',
+        entityType: '',
       });
     }
   }

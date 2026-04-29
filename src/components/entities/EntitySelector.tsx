@@ -2,7 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { Category, Entity } from '@/types';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Pencil } from 'lucide-react';
 
 interface EntitySelectorProps {
   categories: Category[];
@@ -11,6 +11,7 @@ interface EntitySelectorProps {
   selectedCategoryId?: string | null;
   onEntitySelect?: (entityId: string) => void;
   onCategorySelect?: (categoryId: string) => void;
+  onCategoryEdit?: (category: Category) => void;
 }
 
 export default function EntitySelector({
@@ -20,6 +21,7 @@ export default function EntitySelector({
   selectedCategoryId,
   onEntitySelect,
   onCategorySelect,
+  onCategoryEdit,
 }: EntitySelectorProps) {
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [entityOpen, setEntityOpen] = useState(false);
@@ -68,20 +70,37 @@ export default function EntitySelector({
             {categoryOpen && (
               <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
                 {categories.map((cat) => (
-                  <button
+                  <div
                     key={cat.id}
-                    type="button"
-                    onClick={() => {
-                      setCategoryOpen(false);
-                      onCategorySelect?.(cat.id);
-                    }}
-                    className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 ${
+                    className={`flex items-center justify-between px-3 py-2 text-sm hover:bg-slate-50 ${
                       selectedCategoryId === cat.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700'
                     }`}
                   >
-                    <span>{cat.icon}</span>
-                    <span>{cat.name}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCategoryOpen(false);
+                        onCategorySelect?.(cat.id);
+                      }}
+                      className="flex-1 flex items-center gap-2 text-left"
+                    >
+                      <span>{cat.icon}</span>
+                      <span>{cat.name}</span>
+                    </button>
+                    {onCategoryEdit && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCategoryOpen(false);
+                          onCategoryEdit(cat);
+                        }}
+                        className="p-1 text-slate-400 hover:text-indigo-600"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
                 ))}
               </div>
             )}

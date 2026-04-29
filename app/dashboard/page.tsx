@@ -144,6 +144,7 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
               setSelectedEntity(null);
               setSelectedBlock(null);
             }}
+            onCategoryEdit={(category) => setEditingCategory(category)}
           />
           <CRUDPanel
             categories={categories}
@@ -276,24 +277,22 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
                   </div>
                 )}
 
-                <div className="space-y-3">
+<div className="space-y-3">
                   <h3 className="text-sm font-medium text-gray-500 uppercase tracking-wide">Historial</h3>
                   <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
                     {history
                       .filter(h => h.entityId === selectedEntity.id)
-                      .map((h) => {
-                        const block = selectedEntity.blocks.find(b => b.id === h.blockId);
-                        return (
+                      .map((h) => (
                           <div
                             key={h.id}
                             className="flex items-center justify-between p-4 border-b border-gray-100 last:border-b-0 hover:bg-gray-50"
                           >
                             <div className="flex items-center gap-3">
-                              <span className="w-2 h-2 rounded-full bg-indigo-600" />
+                              <span className={`w-2 h-2 rounded-full ${h.status === 'done' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                               <div>
-<p className="text-sm font-medium text-gray-800">
-                                        {(block?.title as string) || 'Bloque desconocido'}
-                                      </p>
+                                <p className="text-sm font-medium text-gray-800">
+                                  {h.blockName || 'Bloque eliminado'}
+                                </p>
                                 <p className="text-xs text-gray-500">
                                   {new Date(h.scheduledDate).toLocaleString()}
                                 </p>
@@ -301,8 +300,7 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
                             </div>
                             <StatusBadge status={h.status} />
                           </div>
-                        );
-                      })}
+                        ))}
                     {history.filter(h => h.entityId === selectedEntity.id).length === 0 && (
                       <div className="p-4 text-sm text-gray-400 text-center">Sin historial</div>
                     )}
@@ -325,6 +323,7 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
                   block={selectedBlock}
                   allBlocks={selectedEntity?.blocks || []}
                   history={history}
+                  entity={selectedEntity}
                   onClose={() => setSelectedBlock(null)}
                   onRefreshHistory={refreshHistory}
                   onMarkDone={(updatedBlock) => {

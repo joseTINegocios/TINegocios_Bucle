@@ -48,6 +48,11 @@ export interface History {
   executedAt?: Date;
   status: 'done' | 'missed';
   note?: string;
+  blockName: string;
+  blockType?: string;
+  entityName: string;
+  entityType?: string;
+  categoryName?: string;
 }
 
 export interface Document {
