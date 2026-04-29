@@ -32,6 +32,7 @@ export interface ApiHistory {
   scheduledDate: string;
   executedAt?: string;
   status: 'done' | 'missed';
+  completedCount?: number;
   note?: string;
   blockName?: string;
   blockType?: string;

@@ -47,6 +47,7 @@ export interface History {
   scheduledDate: Date;
   executedAt?: Date;
   status: 'done' | 'missed';
+  completedCount?: number;
   note?: string;
   blockName: string;
   blockType?: string;

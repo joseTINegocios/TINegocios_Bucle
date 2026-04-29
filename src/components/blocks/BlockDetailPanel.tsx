@@ -1,13 +1,13 @@
 'use client';
 
-import { Block, Entity, History, getTimeUntilNextExecution, formatTimeRemaining, getPastExecutions, getBlockStatus, isSameDay } from '@/types';
+import { Block, Entity, History, getTimeUntilNextExecution, formatTimeRemaining, getPastExecutions, getBlockStatus, isSameDay, getRecurrenceStatus } from '@/types';
 import { blocksApi } from '@/lib/endpoints/blocks';
 import { historyApi } from '@/lib/endpoints/history';
 import { transformBlock } from '@/lib/api';
 import StatusBadge from '@/components/ui/StatusBadge';
 import ProgressIndicator from '@/components/ui/ProgressIndicator';
 import DocumentsList from '@/components/documents/DocumentsList';
-import { X, Calendar, Clock, Repeat, Check, History as HistoryIcon, DollarSign, Tag, ChevronRight } from 'lucide-react';
+import { X, Calendar, Clock, Repeat, Check, History as HistoryIcon, DollarSign, Tag, ChevronRight, Zap } from 'lucide-react';
 
 function formatDateLong(date: Date): string {
   const day = date.getDate();
@@ -121,6 +121,28 @@ const displayStatus = getBlockStatus(block, blockHistory, new Date());
 
   const scheduleInfo = getScheduleInfo();
 
+  const recurrenceStatus = block.schedule ? getRecurrenceStatus(block, history, new Date()) : null;
+  const isRecurrent = !!block.schedule;
+  const hasPending = recurrenceStatus ? recurrenceStatus.pending > 0 : false;
+
+  const handleCompleteOne = async () => {
+    try {
+      await historyApi.completeOne(block, history, entity ? { id: entity.id, name: entity.name, type: entity.type } : null);
+      onRefreshHistory?.();
+    } catch (e) {
+      console.error('Failed to complete one:', e);
+    }
+  };
+
+  const handleCompleteAll = async () => {
+    try {
+      await historyApi.completeAll(block, history, entity ? { id: entity.id, name: entity.name, type: entity.type } : null);
+      onRefreshHistory?.();
+    } catch (e) {
+      console.error('Failed to complete all:', e);
+    }
+  };
+
   return (
     <div className="h-full flex flex-col bg-white shadow-xl">
       <div className="p-5 border-b border-slate-100 flex items-center justify-between">
@@ -208,18 +230,51 @@ const displayStatus = getBlockStatus(block, blockHistory, new Date());
             </div>
           ))}
 
-        <div>
-          <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
-            <Clock className="w-4 h-4 text-slate-400" />
-            Progreso
-          </h4>
-<ProgressIndicator
-value={isWorkflow ? workflowProgress : (displayStatus === 'done' ? 100 : 0)}
-size="md"
-            showLabel
-            color={isWorkflow ? 'emerald' : 'indigo'}
-          />
+<div>
+  {isRecurrent && recurrenceStatus ? (
+    <div className="space-y-3">
+      <h4 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+        <Zap className="w-4 h-4 text-slate-400" />
+        Estado de Recurrencia
+      </h4>
+      <div className="flex items-center gap-2 text-sm">
+        <span className="text-slate-500">
+          Esperadas: <span className="font-semibold text-slate-700">{recurrenceStatus.expected}</span>
+        </span>
+        <span className="text-slate-300">|</span>
+        <span className="text-emerald-600">
+          Completadas: <span className="font-semibold">{recurrenceStatus.completed}</span>
+        </span>
+        {recurrenceStatus.pending > 0 && (
+          <>
+            <span className="text-slate-300">|</span>
+            <span className="text-amber-600 font-semibold">
+              Pendientes: {recurrenceStatus.pending}
+            </span>
+          </>
+        )}
+      </div>
+      {recurrenceStatus.pending > 0 && (
+        <div className="text-xs text-amber-600 bg-amber-50 px-3 py-2 rounded-lg">
+          Hay {recurrenceStatus.pending} ejecuciones pendientes
         </div>
+      )}
+    </div>
+  ) : (
+    <div>
+      <h4 className="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+        <Clock className="w-4 h-4 text-slate-400" />
+        Progreso
+      </h4>
+      <ProgressIndicator
+        value={isWorkflow ? workflowProgress : (displayStatus === 'done' ? 100 : 0)}
+        size="md"
+        showLabel
+        color={isWorkflow ? 'emerald' : 'indigo'}
+      />
+    </div>
+  )}
+</div>
 
 {blockHistory.length > 0 && (
   <div>
@@ -251,57 +306,64 @@ size="md"
 <DocumentsList blockId={block.id} />
       </div>
 
-      <div className="p-5 border-t border-slate-100 bg-slate-50/50">
-<button
-onClick={async () => {
-if (schedule) {
-const pastExecs = getPastExecutions(schedule, new Date(), 1);
-const scheduledDate = pastExecs.length > 0 ? pastExecs[0] : new Date();
-const existingRecord = history.find(
-h => h.blockId === block.id && isSameDay(new Date(h.scheduledDate), scheduledDate)
-);
-if (!existingRecord) {
-await historyApi.create({
-entityId: block.entityId,
-blockId: block.id,
-status: 'done',
-scheduledDate: scheduledDate.toISOString(),
-executedAt: new Date().toISOString(),
-blockName: block.data?.title as string || block.title || 'Sin título',
-blockType: block.type,
-entityName: entity?.name || '',
-entityType: entity?.type || '',
-});
-}
-} else {
-const updatedBlock = await blocksApi.update(block.id, { status: 'done' });
-const transformedBlock = transformBlock(updatedBlock);
-const now = new Date();
-await historyApi.create({
-entityId: block.entityId,
-blockId: block.id,
-status: 'done',
-scheduledDate: now.toISOString(),
-executedAt: now.toISOString(),
-blockName: block.data?.title as string || block.title || 'Sin título',
-blockType: block.type,
-entityName: entity?.name || '',
-entityType: entity?.type || '',
-});
-onMarkDone?.(transformedBlock);
-}
-onRefreshHistory?.();
-}}
-          className={`w-full py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 ${
-            displayStatus === 'done'
-              ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-200'
-              : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-200 hover:shadow-xl hover:shadow-indigo-300'
-          }`}
-        >
-          <Check className="w-5 h-5" />
-          {displayStatus === 'done' ? 'Completado' : 'Marcar como Completado'}
-        </button>
-      </div>
+<div className="p-5 border-t border-slate-100 bg-slate-50/50">
+  {isRecurrent && hasPending ? (
+    <div className="space-y-2">
+      <button
+        onClick={handleCompleteOne}
+        className="w-full py-3 rounded-xl font-semibold text-sm bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-200 flex items-center justify-center gap-2 transition-all"
+      >
+        <Check className="w-5 h-5" />
+        Completar 1
+      </button>
+      <button
+        onClick={handleCompleteAll}
+        className="w-full py-3 rounded-xl font-semibold text-sm bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-200 flex items-center justify-center gap-2 transition-all"
+      >
+        <Zap className="w-5 h-5" />
+        Completar todas ({recurrenceStatus?.pending})
+      </button>
+    </div>
+  ) : (
+    <button
+      onClick={async () => {
+        if (schedule) {
+          try {
+            await historyApi.completeOne(block, history, entity ? { id: entity.id, name: entity.name, type: entity.type } : null);
+            onRefreshHistory?.();
+          } catch (e) {
+            console.error('Failed to complete:', e);
+          }
+        } else {
+          const updatedBlock = await blocksApi.update(block.id, { status: 'done' });
+          const transformedBlock = transformBlock(updatedBlock);
+          const now = new Date();
+          await historyApi.create({
+            entityId: block.entityId,
+            blockId: block.id,
+            status: 'done',
+            scheduledDate: now.toISOString(),
+            executedAt: now.toISOString(),
+            blockName: block.data?.title as string || block.title || 'Sin título',
+            blockType: block.type,
+            entityName: entity?.name || '',
+            entityType: entity?.type || '',
+          });
+          onMarkDone?.(transformedBlock);
+        }
+        onRefreshHistory?.();
+      }}
+      className={`w-full py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 ${
+        displayStatus === 'done'
+          ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-200'
+          : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-200 hover:shadow-xl hover:shadow-indigo-300'
+      }`}
+    >
+      <Check className="w-5 h-5" />
+      {displayStatus === 'done' ? 'Completado' : 'Marcar como Completado'}
+    </button>
+  )}
+</div>
     </div>
   );
 }
