@@ -126,7 +126,7 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
       <Sidebar />
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="bg-white border-b border-gray-200 px-6 py-4">
+        <div className={`bg-white border-b border-gray-200 px-6 py-4 ${selectedBlock || editingBlock || editingEntity || editingCategory ? 'mr-96' : ''}`}>
           <EntitySelector
             categories={categories}
             entities={entities}
@@ -192,7 +192,7 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
         </div>
 
         <div className="flex-1 flex overflow-hidden">
-          <div className={`flex-1 overflow-y-auto ${selectedBlock ? 'mr-96' : ''}`}>
+          <div className={`flex-1 overflow-y-auto ${selectedBlock || editingBlock || editingEntity || editingCategory ? 'mr-96' : ''}`}>
             {selectedEntity ? (
 <div className="p-6 space-y-6">
           <EntityHeader
