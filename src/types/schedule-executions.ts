@@ -239,26 +239,11 @@ export function getOverdueBlocks(
   historyRecords: History[],
   now: Date = new Date()
 ): Block[] {
-  const overdueBlockIds = new Set<string>();
+  return blocks.filter(block => {
+    if (!block?.schedule || !block.schedule?.type) return false;
 
-  for (const block of blocks) {
-    if (!block.schedule) continue;
-
-    const pastExecutions = getPastExecutions(block.schedule, now, 30);
-    if (pastExecutions.length === 0) continue;
-
-    const blockHistory = historyRecords.filter(h => h.blockId === block.id);
-
-    for (const execDate of pastExecutions) {
-      const hasDone = blockHistory.some(
-        h => h.status === 'done' && isSameDay(h.scheduledDate, execDate)
-      );
-      if (!hasDone) {
-        overdueBlockIds.add(block.id);
-        break;
-      }
-    }
-  }
-
-  return blocks.filter(b => overdueBlockIds.has(b.id));
+    const status = getRecurrenceStatus(block, historyRecords, now);
+    
+    return status.pending > 0;
+  });
 }

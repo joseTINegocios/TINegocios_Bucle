@@ -1,11 +1,14 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { Entity, Block, History, getOverdueBlocks, getBlockStatus } from '@/types';
 import { categoriesApi } from '@/lib/endpoints/categories';
 import { entitiesApi } from '@/lib/endpoints/entities';
 import { historyApi } from '@/lib/endpoints/history';
 import { transformCategory, transformEntity } from '@/lib/api';
+import { startNotificationPolling } from '@/lib/notifications';
+import { getPendingNotificationCount } from '@/lib/notification-ui';
 import Sidebar from '@/components/sidebar/Sidebar';
 import EntitySelector from '@/components/entities/EntitySelector';
 import EntityHeader from '@/components/entities/EntityHeader';
@@ -16,6 +19,7 @@ import ProgressIndicator from '@/components/ui/ProgressIndicator';
 import CRUDPanel from '@/components/crud/CRUDPanel';
 
 export default function Dashboard() {
+  const router = useRouter();
   const [categories, setCategories] = useState<{ id: string; name: string; icon: string }[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
   const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
@@ -57,6 +61,14 @@ const refreshHistory = async () => {
     const hist = await historyApi.getAll();
     setHistory(hist);
   };
+
+  useEffect(() => {
+    const stopPolling = startNotificationPolling(
+      () => entities,
+      60000
+    );
+    return stopPolling;
+  }, [entities]);
 
   const handleEntityCreated = (entity: Entity) => {
     setEntities(prev => [...prev, entity]);
@@ -113,6 +125,14 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
     };
   }, [pendingBlocks, doneBlocks, selectedEntity]);
 
+  const allBlocks = useMemo(() => {
+    return entities.flatMap(e => e.blocks || []);
+  }, [entities]);
+
+  const notificationCount = useMemo(() => {
+    return getPendingNotificationCount(allBlocks, history);
+  }, [allBlocks, history]);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-screen bg-gray-50 dark:bg-slate-900">
@@ -123,7 +143,10 @@ const pendingBlocks = selectedEntity?.blocks?.filter(b => {
 
   return (
     <div className="flex h-screen bg-gray-50 dark:bg-slate-900">
-      <Sidebar />
+      <Sidebar 
+        notificationCount={notificationCount} 
+        onNavigate={(href) => router.push(href)} 
+      />
 
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className={`bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-6 py-4 ${selectedBlock || editingBlock || editingEntity || editingCategory ? 'mr-96' : ''}`}>

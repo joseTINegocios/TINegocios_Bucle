@@ -14,7 +14,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Sun,
-  Moon
+  Moon,
+  BellRing
 } from 'lucide-react';
 import { useTheme } from '@/lib/theme-provider';
 
@@ -37,7 +38,7 @@ const DashboardIcon = ({ className, size = 20 }: { className?: string; size?: nu
 const navItems: NavItem[] = [
   { label: 'Panel', icon: 'dashboard', href: '/' },
   { label: 'Entidades', icon: 'entities', href: '/entities' },
-  { label: 'Recordatorios', icon: 'reminders', href: '/reminders' },
+  { label: 'Notificaciones', icon: 'notifications', href: '/notifications' },
   { label: 'Calendario', icon: 'calendar', href: '/calendar' },
   { label: 'Historial', icon: 'history', href: '/history' },
   { label: 'Documentos', icon: 'documents', href: '/documents' },
@@ -47,7 +48,7 @@ const navItems: NavItem[] = [
 const iconMap: Record<string, React.ComponentType<{ className?: string; size?: number }>> = {
   dashboard: DashboardIcon,
   entities: FolderKanban,
-  reminders: Bell,
+  notifications: BellRing,
   calendar: Calendar,
   history: History,
   documents: FileText,
@@ -59,9 +60,10 @@ interface SidebarProps {
   onNavigate?: (href: string) => void;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
+  notificationCount?: number;
 }
 
-export default function Sidebar({ activeRoute = '/', onNavigate, collapsed = false, onToggleCollapse }: SidebarProps) {
+export default function Sidebar({ activeRoute = '/', onNavigate, collapsed = false, onToggleCollapse, notificationCount }: SidebarProps) {
   const { theme, toggleTheme } = useTheme();
 
   return (
@@ -88,6 +90,7 @@ export default function Sidebar({ activeRoute = '/', onNavigate, collapsed = fal
         {navItems.map((item) => {
           const IconComponent = iconMap[item.icon] || LayoutDashboard;
           const isActive = activeRoute === item.href;
+          const showBadge = item.icon === 'notifications' && notificationCount && notificationCount > 0;
 
           return (
             <button
@@ -99,10 +102,17 @@ export default function Sidebar({ activeRoute = '/', onNavigate, collapsed = fal
                   : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
               } ${collapsed ? 'justify-center' : ''}`}
             >
-              <IconComponent
-                className={`w-5 h-5 flex-shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400'}`}
-                size={20}
-              />
+              <div className="relative">
+                <IconComponent
+                  className={`w-5 h-5 flex-shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400'}`}
+                  size={20}
+                />
+                {showBadge && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                    {notificationCount > 9 ? '9+' : notificationCount}
+                  </span>
+                )}
+              </div>
               {!collapsed && <span>{item.label}</span>}
             </button>
           );
